@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Plain working colours until the brand guidelines exist. Dark, so the video stands out. */
+@theme {
+  --color-page: #141216;
+  --color-panel: #29252e;
+  --color-ink: #f7f4f0;
+  --color-quiet: #bdb5c4;
+  --color-action: #f7f4f0;
+  --color-action-ink: #141216;
+  --color-focus: #8ab8ff;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
