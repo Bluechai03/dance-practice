@@ -1,0 +1,80 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { Player } from "./player";
+
+// The practice screen: pick a video from the phone, then play it. The video is read straight from the
+// phone and never uploaded.
+export function Practice() {
+  const picker = useRef<HTMLInputElement>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  useWakeLock(playing);
+
+  // Lets go of the previous video when another one is picked.
+  useEffect(() => {
+    if (!videoUrl) return;
+    return () => URL.revokeObjectURL(videoUrl);
+  }, [videoUrl]);
+
+  const openVideo = (file: File) => {
+    setFailed(false);
+    setPlaying(false);
+    setVideoUrl(URL.createObjectURL(file));
+  };
+
+  const giveUp = () => {
+    setFailed(true);
+    setPlaying(false);
+    setVideoUrl(null);
+  };
+
+  const pick = () => picker.current?.click();
+
+  return (
+    <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <input
+        ref={picker}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) openVideo(file);
+          // Lets the same file be picked again after a failure.
+          event.target.value = "";
+        }}
+      />
+
+      {videoUrl ? (
+        <Player
+          key={videoUrl}
+          videoUrl={videoUrl}
+          playing={playing}
+          onPlayingChange={setPlaying}
+          onFail={giveUp}
+          onPickAnother={pick}
+        />
+      ) : (
+        <div className="my-auto flex flex-col gap-4">
+          <h1 className="text-4xl leading-tight font-bold text-balance">Learn a dance, one move at a time</h1>
+          <p className="text-lg text-quiet">Choose a video that’s already saved on your phone.</p>
+          {failed && (
+            <p role="alert" className="rounded-xl bg-panel p-4 text-lg">
+              That video can’t be opened. Try another one.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={pick}
+            className="min-h-14 rounded-xl bg-action px-6 text-lg font-semibold text-action-ink"
+          >
+            Choose a video
+          </button>
+        </div>
+      )}
+    </main>
+  );
+}
