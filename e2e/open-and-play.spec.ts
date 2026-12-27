@@ -1,19 +1,5 @@
-import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-
-const sample = (name: string) => path.join(__dirname, "samples", name);
-
-const pickVideo = async (page: Page, file: Parameters<Page["setInputFiles"]>[1]) => {
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: /video/i }).click();
-  await (await chooser).setFiles(file);
-};
-
-const isPlaying = (page: Page) =>
-  page.locator("video").evaluate((video: HTMLVideoElement) => !video.paused);
-
-const placeInVideo = (page: Page) =>
-  page.locator("video").evaluate((video: HTMLVideoElement) => video.currentTime);
+import { expect, test } from "@playwright/test";
+import { isPlaying, pickVideo, placeInVideo, sample } from "./dancer";
 
 test("a new dancer is told what to do, picks a video and plays it", async ({ page }) => {
   await page.goto("/");
