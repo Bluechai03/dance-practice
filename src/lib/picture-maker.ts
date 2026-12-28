@@ -1,12 +1,22 @@
 // Twice the height the filmstrip is shown at, so the pictures stay sharp on a phone screen.
 const PICTURE_HEIGHT = 176;
 const GIVE_UP_AFTER = 4000;
+const PICTURE_WAIT = 150;
 
 export type PictureMaker = {
   /** The picture at a moment in the video, as an image address. Null when it can't be made. */
   at: (seconds: number) => Promise<string | null>;
   close: () => void;
 };
+
+// Resolves when the browser has a new picture ready to draw. A seek can finish a moment before that,
+// and drawing too early gives a black or an old picture. Nothing new comes when the seek lands on the
+// picture that is already there, so the wait is short.
+const newPicture = (video: HTMLVideoElement, arrived: Promise<void>) =>
+  new Promise<void>((resolve) => {
+    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(() => resolve());
+    arrived.then(() => setTimeout(resolve, PICTURE_WAIT));
+  });
 
 const once = (element: HTMLElement, event: string) =>
   new Promise<void>((resolve) => {
@@ -42,8 +52,10 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
   const make = async (seconds: number) => {
     if (closed) return null;
     const arrived = once(video, "seeked");
+    const drawable = newPicture(video, arrived);
     video.currentTime = seconds;
     await arrived;
+    await drawable;
     if (closed || !video.videoWidth) return null;
     canvas.height = PICTURE_HEIGHT;
     canvas.width = Math.round((PICTURE_HEIGHT * video.videoWidth) / video.videoHeight);

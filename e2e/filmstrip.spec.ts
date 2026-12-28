@@ -25,12 +25,17 @@ const markerMoment = async (page: Page, videoLength: number) => {
 // The colour in the middle of a picture. one-minute.webm is red for 20 seconds, then green, then blue.
 const colourOf = (page: Page, which: "first" | "last") =>
   pictures(page)[which]().evaluate(async (image: HTMLImageElement) => {
-    await image.decode();
+    // Reads a copy, because the app may swap this picture for a closer one at any moment, and that
+    // stops a decode that has already started.
+    const copy = new Image();
+    copy.src = image.src;
+    await copy.decode();
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const context = canvas.getContext("2d")!;
-    context.drawImage(image, 0, 0, 1, 1);
+    context.drawImage(copy, 0, 0, 1, 1);
     const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+    if (Math.max(red, green, blue) < 50) return "black";
     if (red > green && red > blue) return "red";
     return green > blue ? "green" : "blue";
   });
