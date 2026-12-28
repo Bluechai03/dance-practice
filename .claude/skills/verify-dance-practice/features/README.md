@@ -30,3 +30,5 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 - [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
 - [Change video](./change-video.md): swapping to another video, also while one plays.
 - [Screen stays on](./screen-stays-on.md): the phone is kept awake only while the video plays.
+- [Mirror and speed](./mirror-and-speed.md): flipping the picture, and slowing down with the pitch kept.
+- [Filmstrip](./filmstrip.md): finding a moment in the row of small pictures, and zooming.

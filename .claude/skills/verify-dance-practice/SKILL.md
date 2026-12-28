@@ -45,6 +45,8 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `pick "<button>" <file>` | Taps a button that opens the file picker and chooses a file. Paths start at the repo root |
 | `click "<button>"` | Taps a button by its exact name |
 | `tap-video` | Taps the picture |
+| `tap-filmstrip <percent>` | Taps the filmstrip, this far across the part that shows |
+| `filmstrip` | Prints its width, whether it scrolls, how many pictures it has, and the place |
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
 | `video` | Prints the state now, or `null` when no video is open |
@@ -54,10 +56,11 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 
 Waits give up after 10 seconds. A failed command prints `FAIL` and exits with code 1. When the app gains a control these commands can't reach, add a command to the script instead of driving the page another way.
 
-Sample videos, both about 4 seconds long:
+Sample videos. The first two are about 4 seconds long:
 
 - `e2e/samples/vertical.webm`, 180x320.
 - `e2e/samples/horizontal-no-sound.webm`, 320x180.
+- `e2e/samples/one-minute.webm`, 90x160 and 60 seconds long: red, then green from 20 seconds, then blue from 40.
 - `.claude/skills/verify-dance-practice/samples/not-a-video.mp4` is text, for the failure message.
 
 ## Evidence

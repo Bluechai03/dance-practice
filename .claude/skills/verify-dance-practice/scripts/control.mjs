@@ -26,6 +26,8 @@ const usage = `control.mjs <command>
   pick <button> <file>       tap a button that opens the file picker, and choose a file
   click <button>             tap a button by its exact name
   tap-video                  tap the picture itself
+  tap-filmstrip <percent>    tap the filmstrip this far across the part that shows
+  filmstrip                  print how the filmstrip looks now
   see <text>                 wait until the text is on the screen
   gone <text>                wait until the text is not on the screen
   wait-video <state>         wait for playing, paused, ended or start
@@ -258,6 +260,8 @@ async function keepRunning(run) {
           length: element.duration,
           size: `${element.videoWidth}x${element.videoHeight}`,
           fit: getComputedStyle(element).objectFit,
+          speed: element.playbackRate,
+          mirrored: getComputedStyle(element).scale.startsWith("-1"),
         }))
       : null;
   const videoStates = {
@@ -280,6 +284,19 @@ async function keepRunning(run) {
     },
     click: async (name) => void (await button(name).click()),
     "tap-video": async () => void (await video.click()),
+    "tap-filmstrip": async (percent) => {
+      const { x, y, width, height } = await page.getByTestId("filmstrip").boundingBox();
+      await page.touchscreen.tap(x + (width * Number(percent)) / 100, y + height / 2);
+    },
+    filmstrip: async () => ({
+      ...(await page.getByTestId("filmstrip").evaluate((element) => ({
+        scrollable: element.scrollWidth > element.clientWidth + 1,
+        width: element.scrollWidth,
+        pictures: element.querySelectorAll("img").length,
+        differentPictures: new Set([...element.querySelectorAll("img")].map((image) => image.src)).size,
+      }))),
+      place: await page.getByRole("slider", { name: "Place in the video" }).getAttribute("aria-valuetext"),
+    }),
     see: async (text) => void (await page.getByText(text, { exact: true }).waitFor()),
     gone: async (text) => void (await page.getByText(text, { exact: true }).waitFor({ state: "hidden" })),
     "wait-video": async (name) => {

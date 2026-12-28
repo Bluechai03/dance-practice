@@ -34,7 +34,7 @@ export function Practice() {
   const pick = () => picker.current?.click();
 
   return (
-    <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sideways:max-w-none sideways:flex-row pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <input
         ref={picker}
         type="file"
@@ -58,7 +58,7 @@ export function Practice() {
           onPickAnother={pick}
         />
       ) : (
-        <div className="my-auto flex flex-col gap-4">
+        <div className="my-auto flex flex-col gap-4 sideways:mx-auto">
           <h1 className="text-4xl leading-tight font-bold text-balance">Learn a dance, one move at a time</h1>
           <p className="text-lg text-quiet">Choose a video that’s already saved on your phone.</p>
           {failed && (
