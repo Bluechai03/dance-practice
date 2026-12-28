@@ -1,32 +1,22 @@
 @import "tailwindcss";
 
-/* The practice screen: dark, so the dancer stands out. Corners are square everywhere. */
+/* Navy and coral. Dark, so the dancer stands out. Corners are square everywhere. */
 @theme {
-  --color-page: #1d110c;
+  --color-page: #181824;
   /* Behind the video, where it doesn't fill its space. */
-  --color-stage: #120a07;
-  --color-panel: #342925;
-  --color-line: #4a403c;
-  --color-ink: #fbeee2;
-  --color-quiet: #d0b3a3;
-  --color-action: #ecf956;
-  --color-action-ink: #482317;
+  --color-stage: #0e0e16;
+  --color-panel: #26253b;
+  --color-line: #3b3a55;
+  --color-ink: #ffffff;
+  --color-quiet: #a3a2b5;
+  --color-action: #ff5a45;
+  --color-action-ink: #181824;
   /* A setting that is switched on. */
-  --color-on: #efd8f0;
-  --color-on-ink: #482317;
-  --color-focus: #fbeee2;
+  --color-on: #ffffff;
+  --color-on-ink: #181824;
+  --color-focus: #ffffff;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-serif: var(--font-source-serif), Georgia, serif;
-}
-
-/* The first screen, before a video is open: light and lilac. */
-body:has([data-screen="start"]) {
-  --color-page: #efd8f0;
-  --color-panel: #fafafa;
-  --color-ink: #482317;
-  --color-quiet: #6b4435;
-  --color-focus: #482317;
-  color-scheme: light;
 }
 
 /* A phone on its side: too short to stack the controls under the video. */

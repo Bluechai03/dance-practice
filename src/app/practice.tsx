@@ -35,8 +35,6 @@ export function Practice() {
 
   return (
     <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sideways:max-w-none sideways:flex-row pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      {/* The colour of the browser's own bars, to match the screen. */}
-      <meta name="theme-color" content={videoUrl ? "#1d110c" : "#efd8f0"} />
       <input
         ref={picker}
         type="file"
@@ -60,7 +58,7 @@ export function Practice() {
           onPickAnother={pick}
         />
       ) : (
-        <div data-screen="start" className="my-auto flex flex-col gap-4 sideways:mx-auto">
+        <div className="my-auto flex flex-col gap-4 sideways:mx-auto">
           <h1 className="font-serif text-[2.75rem] leading-[1.05] font-light tracking-tight text-balance">Learn a dance, one move at a time</h1>
           <p className="text-lg text-quiet">Choose a video that’s already saved on your phone.</p>
           {failed && (

@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  themeColor: "#181824",
   width: "device-width",
   initialScale: 1,
   // Lets the page reach the screen's edges; safe-area padding keeps the controls clear.
