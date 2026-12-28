@@ -14,6 +14,9 @@
   --color-focus: #8ab8ff;
 }
 
+/* A phone on its side: too short to stack the controls under the video. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
+
 :root {
   color-scheme: dark;
 }

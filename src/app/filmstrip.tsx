@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
+
+// How wide a second is, in pixels. Chosen on a real iPhone with the test page.
+const STARTING_ZOOM = 16;
+const CLOSEST_ZOOM = 176;
+const ZOOM_PER_TAP = 1.7;
+// Seconds between pictures. The closest spacing that keeps a picture this wide is used.
+const SPACINGS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
+const NARROWEST_PICTURE = 33;
+// Leaves the filmstrip where the dancer put it for a while before following the video again.
+const FOLLOW_AGAIN_AFTER = 2500;
+const SCROLL_STEP = 100;
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+type FilmstripProps = {
+  video: RefObject<HTMLVideoElement | null>;
+  videoUrl: string;
+  duration: number;
+  mirrored: boolean;
+};
+
+// The video as a row of small pictures. Tap to jump to a moment, pinch or use the buttons to zoom.
+export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  const maker = useRef<PictureMaker | null>(null);
+  const scrollAfterZoom = useRef<number | null>(null);
+  const lastTouched = useRef(-Infinity);
+  const [width, setWidth] = useState(0);
+  const [wantedZoom, setWantedZoom] = useState(STARTING_ZOOM);
+  const [scrolled, setScrolled] = useState(0);
+  const [place, setPlace] = useState(0);
+  const [pictures, setPictures] = useState<ReadonlyMap<number, string | null>>(new Map());
+
+  const widest = width / duration;
+  const closest = Math.max(CLOSEST_ZOOM, widest);
+  const zoom = clamp(wantedZoom, widest, closest);
+  const spacing = SPACINGS.find((seconds) => seconds * zoom >= NARROWEST_PICTURE) ?? SPACINGS[SPACINGS.length - 1];
+
+  // Only the pictures on the screen, and a few on either side, are made and drawn.
+  const from = Math.max(0, Math.floor((scrolled - SCROLL_STEP) / zoom / spacing));
+  const to = Math.min(Math.ceil(duration / spacing), Math.ceil((scrolled + width + 2 * SCROLL_STEP) / zoom / spacing));
+  const moments = width ? Array.from({ length: Math.max(0, to - from) }, (_, index) => (from + index) * spacing) : [];
+  const nextMissing = moments.find((moment) => !pictures.has(moment));
+
+  // Until a picture is ready, the closest earlier one stands in for it.
+  const pictureFor = (moment: number) => {
+    let best: number | undefined;
+    for (const [made, picture] of pictures) {
+      if (picture && made <= moment && (best === undefined || made > best)) best = made;
+    }
+    return best === undefined ? null : pictures.get(best);
+  };
+
+  useEffect(() => {
+    const opened = openPictureMaker(videoUrl);
+    maker.current = opened;
+    return () => opened.close();
+  }, [videoUrl]);
+
+  useEffect(() => {
+    if (nextMissing === undefined) return;
+    maker.current?.at(nextMissing).then((picture) => {
+      setPictures((before) => (before.has(nextMissing) ? before : new Map(before).set(nextMissing, picture)));
+    });
+  }, [nextMissing]);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const reveal = (seconds: number) => {
+    const element = scroller.current;
+    if (!element) return;
+    const x = seconds * zoom;
+    if (x < element.scrollLeft || x > element.scrollLeft + element.clientWidth - 8) {
+      element.scrollLeft = x - element.clientWidth * 0.15;
+    }
+  };
+
+  const drawMarker = useEffectEvent(() => {
+    const element = video.current;
+    if (!element || !marker.current) return;
+    marker.current.style.transform = `translateX(${element.currentTime * zoom}px)`;
+    if (!element.paused && performance.now() - lastTouched.current > FOLLOW_AGAIN_AFTER) reveal(element.currentTime);
+  });
+
+  useEffect(() => {
+    let frame = requestAnimationFrame(function draw() {
+      drawMarker();
+      frame = requestAnimationFrame(draw);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const update = () => setPlace(element.currentTime);
+    element.addEventListener("timeupdate", update);
+    return () => element.removeEventListener("timeupdate", update);
+  }, [video]);
+
+  // Zooms so that the moment at this point across the screen stays where it is.
+  const zoomTo = (wanted: number, moment: number, across: number) => {
+    const next = clamp(wanted, widest, closest);
+    const left = Math.max(0, moment * next - across);
+    scrollAfterZoom.current = left;
+    setWantedZoom(next);
+    setScrolled(Math.floor(left / SCROLL_STEP) * SCROLL_STEP);
+  };
+
+  // The filmstrip can only scroll to its new place once it has its new width.
+  useLayoutEffect(() => {
+    if (scroller.current && scrollAfterZoom.current !== null) scroller.current.scrollLeft = scrollAfterZoom.current;
+    scrollAfterZoom.current = null;
+  }, [zoom]);
+
+  const zoomBy = (times: number) => {
+    const element = scroller.current;
+    if (!element) return;
+    lastTouched.current = performance.now();
+    // Keeps the marker in place when it's on the screen, or else the middle.
+    const markerAcross = (video.current?.currentTime ?? 0) * zoom - element.scrollLeft;
+    const across = markerAcross >= 0 && markerAcross <= width ? markerAcross : width / 2;
+    zoomTo(zoom * times, (element.scrollLeft + across) / zoom, across);
+  };
+
+  const pinch = useRef<{ gap: number; zoom: number; moment: number } | null>(null);
+  const onTouch = useEffectEvent((event: TouchEvent) => {
+    lastTouched.current = performance.now();
+    const element = scroller.current;
+    if (!element || event.touches.length !== 2) {
+      pinch.current = null;
+      return;
+    }
+    // Stops the page from zooming too, and the end of the pinch from counting as a tap.
+    if (event.cancelable) event.preventDefault();
+    const [one, other] = event.touches;
+    const gap = Math.max(20, Math.hypot(one.clientX - other.clientX, one.clientY - other.clientY));
+    const across = (one.clientX + other.clientX) / 2 - element.getBoundingClientRect().left;
+    if (pinch.current && event.type === "touchmove") {
+      zoomTo((pinch.current.zoom * gap) / pinch.current.gap, pinch.current.moment, across);
+    } else {
+      pinch.current = { gap, zoom, moment: (element.scrollLeft + across) / zoom };
+    }
+  });
+
+  // React's own touch handlers can't stop the browser's pinch, so these are added by hand.
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const handle = (event: TouchEvent) => onTouch(event);
+    const types = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
+    for (const type of types) element.addEventListener(type, handle, { passive: false });
+    return () => {
+      for (const type of types) element.removeEventListener(type, handle);
+    };
+  }, []);
+
+  const jumpTo = (seconds: number) => {
+    const element = video.current;
+    if (!element) return;
+    element.currentTime = clamp(seconds, 0, duration);
+    setPlace(element.currentTime);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const now = video.current?.currentTime ?? 0;
+    const target = {
+      ArrowRight: now + 1,
+      ArrowUp: now + 1,
+      ArrowLeft: now - 1,
+      ArrowDown: now - 1,
+      Home: 0,
+      End: duration,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    jumpTo(target);
+    reveal(clamp(target, 0, duration));
+  };
+
+  const zoomButton = "grid h-11 w-11 place-items-center bg-panel aria-disabled:text-ink/40";
+
+  return (
+    <div className="flex gap-2">
+      <div
+        ref={scroller}
+        data-testid="filmstrip"
+        className="min-w-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden rounded-xl bg-black select-none [scrollbar-width:none]"
+        onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
+      >
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Place in the video"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(place)}
+          aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
+          className="relative h-22 overflow-hidden rounded-xl -outline-offset-3"
+          style={{ width: width ? duration * zoom : "100%" }}
+          onClick={(event) => jumpTo((event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)}
+          onKeyDown={onKeyDown}
+        >
+          {moments.map((moment) => {
+            const picture = pictureFor(moment);
+            return (
+              picture && (
+                // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
+                <img
+                  key={moment}
+                  src={picture}
+                  alt=""
+                  draggable={false}
+                  className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
+                  style={{ left: moment * zoom, width: spacing * zoom + 1 }}
+                />
+              )
+            );
+          })}
+          <div
+            ref={marker}
+            data-testid="place-marker"
+            className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-on shadow-[0_0_0_1px_var(--color-page)]"
+          />
+        </div>
+      </div>
+      <div className="flex flex-col overflow-hidden rounded-xl">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          aria-disabled={zoom >= closest}
+          onClick={() => zoomBy(ZOOM_PER_TAP)}
+          className={`${zoomButton} rounded-t-xl -outline-offset-3`}
+        >
+          <Magnifier plus />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          aria-disabled={zoom <= widest}
+          onClick={() => zoomBy(1 / ZOOM_PER_TAP)}
+          className={`${zoomButton} rounded-b-xl -outline-offset-3`}
+        >
+          <Magnifier />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Magnifier({ plus = false }: { plus?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d={`M15.5 15.5 21 21M7.5 10.5h6${plus ? "M10.5 7.5v6" : ""}`} />
+    </svg>
+  );
+}
