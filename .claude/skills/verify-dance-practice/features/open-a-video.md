@@ -22,7 +22,7 @@ Preconditions:
 
 - `$C open` has just run.
 
-- **First screen.** Look at the page. Run `$C see "Choose a video that’s already saved on your phone."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Learn a dance, one move at a time` and the button `Choose a video`.
+- **First screen.** Look at the page. Run `$C see "Use one saved on your phone. It’s never uploaded."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Learn a dance, one move at a time` and the button `Choose a video`.
 - **Pick.** Choose a video. Run `$C pick "Choose a video" e2e/samples/vertical.webm` and `$C wait-video start`. The size is `180x320` and `fit` is `contain`.
 - **Whole picture, upright.** Run `$C shot open-a-video/vertical`. The picture shows the full video with the `Play` and `Change video` buttons below it, all on the screen.
 - **Whole picture, sideways.** Run `$C open`, `$C pick "Choose a video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start` and `$C shot open-a-video/horizontal`. The size is `320x180` and the full width shows.

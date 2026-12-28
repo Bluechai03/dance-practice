@@ -18,7 +18,8 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
   const video = useRef<HTMLVideoElement>(null);
   const [mirrored, setMirrored] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [duration, setDuration] = useState(0);
+  // Null until the video says, so the filmstrip's space can be kept for it.
+  const [duration, setDuration] = useState<number | null>(null);
 
   useEffect(() => {
     const element = video.current;
@@ -47,7 +48,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         src={videoUrl}
         playsInline
         preload="auto"
-        className={`min-h-0 w-full min-w-0 flex-1 bg-stage object-contain ${mirrored ? "-scale-x-100" : ""}`}
+        className={`min-h-0 w-full min-w-0 flex-1 object-contain mt-[env(safe-area-inset-top)] beside:mt-0 beside:ml-[env(safe-area-inset-left)] ${mirrored ? "-scale-x-100" : ""}`}
         onClick={toggle}
         onPlay={() => onPlayingChange(true)}
         onPause={() => onPlayingChange(false)}
@@ -57,30 +58,34 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           // iPhones show no picture before the first play unless the video is moved a little.
           else event.currentTarget.currentTime = 0.001;
           // A few files don't say how long they are. They still play, without a filmstrip.
-          if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration);
+          setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
         }}
         onError={onFail}
       />
-      <div className="flex flex-col gap-3 sideways:w-80 sideways:shrink-0 sideways:justify-center">
-        {duration > 0 && <Filmstrip video={video} videoUrl={videoUrl} duration={duration} mirrored={mirrored} />}
+      <div className="flex flex-col gap-2 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:pt-4 beside:pl-4 lg:w-md">
+        {duration === null && <div className="h-22" />}
+        {!!duration && <Filmstrip video={video} videoUrl={videoUrl} duration={duration} mirrored={mirrored} />}
         <Speed speed={speed} onChange={setSpeed} />
         <div className="flex gap-2">
           <button
             type="button"
             onClick={toggle}
-            className="min-h-14 flex-1 bg-action px-3 text-lg font-semibold text-action-ink"
+            className="flex min-h-14 flex-1 items-center justify-center gap-2 bg-action text-xl font-semibold text-action-ink"
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-current">
+              <path d={playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"} />
+            </svg>
             {playing ? "Pause" : "Play"}
           </button>
           <button
             type="button"
             aria-pressed={mirrored}
             onClick={() => setMirrored(!mirrored)}
-            className="min-h-14 border border-line bg-panel px-3 font-semibold aria-pressed:border-on aria-pressed:bg-on aria-pressed:text-on-ink"
+            className="control w-16 text-sm aria-pressed:bg-on aria-pressed:text-on-ink"
           >
             Mirror
           </button>
-          <button type="button" onClick={onPickAnother} className="min-h-14 border border-line bg-panel px-3 font-semibold">
+          <button type="button" onClick={onPickAnother} className="control w-16 bg-transparent text-sm leading-tight text-quiet">
             Change video
           </button>
         </div>
