@@ -47,7 +47,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         src={videoUrl}
         playsInline
         preload="auto"
-        className={`min-h-0 w-full min-w-0 flex-1 rounded-xl bg-black object-contain ${mirrored ? "-scale-x-100" : ""}`}
+        className={`min-h-0 w-full min-w-0 flex-1 bg-stage object-contain ${mirrored ? "-scale-x-100" : ""}`}
         onClick={toggle}
         onPlay={() => onPlayingChange(true)}
         onPause={() => onPlayingChange(false)}
@@ -68,7 +68,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           <button
             type="button"
             onClick={toggle}
-            className="min-h-14 flex-1 rounded-xl bg-action px-6 text-lg font-semibold text-action-ink"
+            className="min-h-14 flex-1 bg-action px-3 text-lg font-semibold text-action-ink"
           >
             {playing ? "Pause" : "Play"}
           </button>
@@ -76,11 +76,11 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
             type="button"
             aria-pressed={mirrored}
             onClick={() => setMirrored(!mirrored)}
-            className="min-h-14 rounded-xl bg-panel px-4 font-semibold aria-pressed:bg-on aria-pressed:text-on-ink"
+            className="min-h-14 border border-line bg-panel px-3 font-semibold aria-pressed:border-on aria-pressed:bg-on aria-pressed:text-on-ink"
           >
             Mirror
           </button>
-          <button type="button" onClick={onPickAnother} className="min-h-14 rounded-xl bg-panel px-4 font-semibold">
+          <button type="button" onClick={onPickAnother} className="min-h-14 border border-line bg-panel px-3 font-semibold">
             Change video
           </button>
         </div>

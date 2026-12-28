@@ -35,6 +35,8 @@ export function Practice() {
 
   return (
     <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sideways:max-w-none sideways:flex-row pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {/* The colour of the browser's own bars, to match the screen. */}
+      <meta name="theme-color" content={videoUrl ? "#1d110c" : "#efd8f0"} />
       <input
         ref={picker}
         type="file"
@@ -58,18 +60,18 @@ export function Practice() {
           onPickAnother={pick}
         />
       ) : (
-        <div className="my-auto flex flex-col gap-4 sideways:mx-auto">
-          <h1 className="text-4xl leading-tight font-bold text-balance">Learn a dance, one move at a time</h1>
+        <div data-screen="start" className="my-auto flex flex-col gap-4 sideways:mx-auto">
+          <h1 className="font-serif text-[2.75rem] leading-[1.05] font-light tracking-tight text-balance">Learn a dance, one move at a time</h1>
           <p className="text-lg text-quiet">Choose a video that’s already saved on your phone.</p>
           {failed && (
-            <p role="alert" className="rounded-xl bg-panel p-4 text-lg">
+            <p role="alert" className="bg-panel p-4 text-lg">
               That video can’t be opened. Try another one.
             </p>
           )}
           <button
             type="button"
             onClick={pick}
-            className="min-h-14 rounded-xl bg-action px-6 text-lg font-semibold text-action-ink"
+            className="min-h-14 bg-action px-6 text-lg font-semibold text-action-ink"
           >
             Choose a video
           </button>
