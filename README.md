@@ -1,6 +1,6 @@
 # Dance practice
 
-Learn a dance from a video saved on your phone. It's an early version with a working name: for now it opens a video and plays it. Videos are read on the phone and never uploaded.
+Learn a dance from a video saved on your phone. It's an early version with a working name: for now it opens a video, plays it, mirrors it and slows it down. Videos are read on the phone and never uploaded.
 
 What the first version will do is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1), and the work is split into [issues](https://github.com/Bluechai03/dance-practice/issues).
 

@@ -8,6 +8,9 @@
   --color-quiet: #bdb5c4;
   --color-action: #f7f4f0;
   --color-action-ink: #141216;
+  /* A setting that is switched on. */
+  --color-on: #ffd45c;
+  --color-on-ink: #141216;
   --color-focus: #8ab8ff;
 }
 

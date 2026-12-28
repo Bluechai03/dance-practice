@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Speed } from "./speed";
 
 type PlayerProps = {
   videoUrl: string;
@@ -10,9 +11,19 @@ type PlayerProps = {
   onPickAnother: () => void;
 };
 
-// Shows one video in full, inside the page, with a single button to play and pause it.
+// Shows one video in full, inside the page, and plays it: play and pause, mirror, and speed.
 export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
+  const [mirrored, setMirrored] = useState(false);
+  const [speed, setSpeed] = useState(1);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    // Keeps the song sounding like itself when it's slowed.
+    element.preservesPitch = true;
+    element.playbackRate = speed;
+  }, [speed]);
 
   const toggle = () => {
     const element = video.current;
@@ -33,7 +44,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         src={videoUrl}
         playsInline
         preload="auto"
-        className="min-h-0 w-full flex-1 rounded-xl bg-black object-contain"
+        className={`min-h-0 w-full flex-1 rounded-xl bg-black object-contain ${mirrored ? "-scale-x-100" : ""}`}
         onClick={toggle}
         onPlay={() => onPlayingChange(true)}
         onPause={() => onPlayingChange(false)}
@@ -45,7 +56,8 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         }}
         onError={onFail}
       />
-      <div className="flex gap-3">
+      <Speed speed={speed} onChange={setSpeed} />
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={toggle}
@@ -53,7 +65,15 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         >
           {playing ? "Pause" : "Play"}
         </button>
-        <button type="button" onClick={onPickAnother} className="min-h-14 rounded-xl bg-panel px-5 font-semibold">
+        <button
+          type="button"
+          aria-pressed={mirrored}
+          onClick={() => setMirrored(!mirrored)}
+          className="min-h-14 rounded-xl bg-panel px-4 font-semibold aria-pressed:bg-on aria-pressed:text-on-ink"
+        >
+          Mirror
+        </button>
+        <button type="button" onClick={onPickAnother} className="min-h-14 rounded-xl bg-panel px-4 font-semibold">
           Change video
         </button>
       </div>
