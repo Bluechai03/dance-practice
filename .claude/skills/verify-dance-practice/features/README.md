@@ -1,0 +1,32 @@
+# Dance practice verification map
+
+The maintained list of what a dancer can do in the app and how to prove each one. Read this first, then follow the file for the feature.
+
+## Baseline preconditions
+
+- `C=.claude/skills/verify-dance-practice/scripts/control.mjs`, run from the repo root.
+- `$C launch` printed `Ready`, and `$C doctor` has no `FAIL` line.
+- The run was started by you. Never drive someone else's.
+- `$C open` before each recipe. It returns to the first screen with no video. The app stores nothing, so there is no data to seed or restore.
+
+## Driving conventions
+
+- Commands are literal. Button names and text are matched exactly, including the curly apostrophe in `can’t`.
+- Wait for a state with `see`, `gone` or `wait-video`. Don't use fixed sleeps.
+
+## Proof and skip reporting
+
+- Save `$C shot <feature>/<name>` before and after the action that matters, and look at the pictures.
+- Name the sub-feature and the entry point you used. A second entry point is not proven by the first.
+- Report a step you couldn't do with the command you tried and what was missing.
+
+## Feature entry contract
+
+Each file has a title, one paragraph on what the dancer gets, and four sections in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with control.mjs` and `Gotchas`. Keep code details out.
+
+## Features
+
+- [Open a video](./open-a-video.md): the first screen, picking a video, and a file that can't be opened.
+- [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
+- [Change video](./change-video.md): swapping to another video, also while one plays.
+- [Screen stays on](./screen-stays-on.md): the phone is kept awake only while the video plays.
