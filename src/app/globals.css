@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
-/* Plain working colours until the brand guidelines exist. Dark, so the video stands out. */
+/* Navy and coral. Dark, so the dancer stands out. Corners are square everywhere. */
 @theme {
-  --color-page: #141216;
-  --color-panel: #29252e;
-  --color-ink: #f7f4f0;
-  --color-quiet: #bdb5c4;
-  --color-action: #f7f4f0;
-  --color-action-ink: #141216;
+  --color-page: #181824;
+  /* Behind the video, where it doesn't fill its space. */
+  --color-stage: #0e0e16;
+  --color-panel: #26253b;
+  --color-line: #3b3a55;
+  --color-ink: #ffffff;
+  --color-quiet: #a3a2b5;
+  --color-action: #ff5a45;
+  --color-action-ink: #181824;
   /* A setting that is switched on. */
-  --color-on: #ffd45c;
-  --color-on-ink: #141216;
-  --color-focus: #8ab8ff;
+  --color-on: #ffffff;
+  --color-on-ink: #181824;
+  --color-focus: #ffffff;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
 }
 
 /* A phone on its side: too short to stack the controls under the video. */

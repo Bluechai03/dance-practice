@@ -199,7 +199,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
       <div
         ref={scroller}
         data-testid="filmstrip"
-        className="min-w-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden rounded-xl bg-black select-none [scrollbar-width:none]"
+        className="min-w-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden bg-stage select-none [scrollbar-width:none]"
         onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
       >
         <div
@@ -210,7 +210,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(place)}
           aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
-          className="relative h-22 overflow-hidden rounded-xl -outline-offset-3"
+          className="relative h-22 overflow-hidden -outline-offset-3"
           style={{ width: width ? duration * zoom : "100%" }}
           onClick={(event) => jumpTo((event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)}
           onKeyDown={onKeyDown}
@@ -234,17 +234,17 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
           <div
             ref={marker}
             data-testid="place-marker"
-            className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-on shadow-[0_0_0_1px_var(--color-page)]"
+            className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-action shadow-[0_0_0_1px_var(--color-page)]"
           />
         </div>
       </div>
-      <div className="flex flex-col overflow-hidden rounded-xl">
+      <div className="flex flex-col divide-y divide-line">
         <button
           type="button"
           aria-label="Zoom in"
           aria-disabled={zoom >= closest}
           onClick={() => zoomBy(ZOOM_PER_TAP)}
-          className={`${zoomButton} rounded-t-xl -outline-offset-3`}
+          className={`${zoomButton} -outline-offset-3`}
         >
           <Magnifier plus />
         </button>
@@ -253,7 +253,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
           aria-label="Zoom out"
           aria-disabled={zoom <= widest}
           onClick={() => zoomBy(1 / ZOOM_PER_TAP)}
-          className={`${zoomButton} rounded-b-xl -outline-offset-3`}
+          className={`${zoomButton} -outline-offset-3`}
         >
           <Magnifier />
         </button>

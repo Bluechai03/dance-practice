@@ -14,7 +14,7 @@ type SpeedProps = {
 // Slows the video down in small steps, and goes back to full speed in one tap. At either end the
 // button stays focusable and does nothing, so a keyboard user doesn't lose their place.
 export function Speed({ speed, onChange }: SpeedProps) {
-  const button = "min-h-14 rounded-xl bg-panel font-semibold aria-disabled:opacity-40";
+  const button = "min-h-14 border border-line bg-panel font-semibold aria-disabled:opacity-40";
 
   return (
     <div role="group" aria-label="Speed controls" className="flex items-center gap-2">
@@ -43,7 +43,7 @@ export function Speed({ speed, onChange }: SpeedProps) {
         type="button"
         aria-disabled={speed === FULL}
         onClick={() => onChange(FULL)}
-        className={`${button} px-4`}
+        className={`${button} px-3 whitespace-nowrap`}
       >
         Full speed
       </button>
