@@ -34,7 +34,9 @@ export function Practice() {
   const pick = () => picker.current?.click();
 
   return (
-    <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sideways:max-w-none sideways:flex-row pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <main data-screen={videoUrl ? "practice" : "start"} className="flex h-dvh flex-col beside:flex-row">
+      {/* The bar around the page on a phone. */}
+      <meta name="theme-color" content={videoUrl ? "#161616" : "#ff5a3c"} />
       <input
         ref={picker}
         type="file"
@@ -58,21 +60,30 @@ export function Practice() {
           onPickAnother={pick}
         />
       ) : (
-        <div className="my-auto flex flex-col gap-4 sideways:mx-auto">
-          <h1 className="font-serif text-[2.75rem] leading-[1.05] font-light tracking-tight text-balance">Learn a dance, one move at a time</h1>
-          <p className="text-lg text-quiet">Choose a video that’s already saved on your phone.</p>
-          {failed && (
-            <p role="alert" className="bg-panel p-4 text-lg">
-              That video can’t be opened. Try another one.
+        <div className="flex flex-1 flex-col justify-between gap-6 pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+          {/* As big as the screen allows, in three lines. */}
+          <h1 className="font-display text-[min(15.5vw,21dvh)] [@media(max-height:480px)]:text-[17dvh] leading-[0.92] font-extrabold tracking-[-0.02em] [font-stretch:80%]">
+            Learn a dance, <br />
+            one move <br />
+            at a time
+          </h1>
+          <div className="flex max-w-md flex-col gap-4">
+            {failed && (
+              <p role="alert" className="text-lg font-semibold">
+                That video can’t be opened. <span className="inline-block">Try another one.</span>
+              </p>
+            )}
+            <p className="text-lg text-quiet">
+              Use one saved on your phone. <span className="inline-block">It’s never uploaded.</span>
             </p>
-          )}
-          <button
-            type="button"
-            onClick={pick}
-            className="min-h-14 bg-action px-6 text-lg font-semibold text-action-ink"
-          >
-            Choose a video
-          </button>
+            <button
+              type="button"
+              onClick={pick}
+              className="min-h-16 bg-action px-6 text-xl font-semibold text-action-ink"
+            >
+              Choose a video
+            </button>
+          </div>
         </div>
       )}
     </main>

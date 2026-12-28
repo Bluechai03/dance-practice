@@ -14,7 +14,7 @@ type SpeedProps = {
 // Slows the video down in small steps, and goes back to full speed in one tap. At either end the
 // button stays focusable and does nothing, so a keyboard user doesn't lose their place.
 export function Speed({ speed, onChange }: SpeedProps) {
-  const button = "min-h-14 border border-line bg-panel font-semibold aria-disabled:opacity-40";
+  const button = "control w-16 aria-disabled:opacity-40";
 
   return (
     <div role="group" aria-label="Speed controls" className="flex items-center gap-2">
@@ -23,11 +23,11 @@ export function Speed({ speed, onChange }: SpeedProps) {
         aria-label="Slower"
         aria-disabled={speed === SLOWEST}
         onClick={() => onChange(step(speed, -1))}
-        className={`${button} w-16 text-2xl`}
+        className={`${button} text-2xl`}
       >
         −
       </button>
-      <output aria-label="Speed" className="flex-1 text-center text-2xl font-bold tabular-nums">
+      <output aria-label="Speed" className="flex-1 text-center font-display text-4xl font-extrabold tabular-nums [font-stretch:80%]">
         {speed}×
       </output>
       <button
@@ -35,7 +35,7 @@ export function Speed({ speed, onChange }: SpeedProps) {
         aria-label="Faster"
         aria-disabled={speed === FULL}
         onClick={() => onChange(step(speed, 1))}
-        className={`${button} w-16 text-2xl`}
+        className={`${button} text-2xl`}
       >
         +
       </button>
@@ -43,7 +43,7 @@ export function Speed({ speed, onChange }: SpeedProps) {
         type="button"
         aria-disabled={speed === FULL}
         onClick={() => onChange(FULL)}
-        className={`${button} px-3 whitespace-nowrap`}
+        className={`${button} text-sm leading-tight`}
       >
         Full speed
       </button>

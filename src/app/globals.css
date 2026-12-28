@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
-/* Navy and coral. Dark, so the dancer stands out. Corners are square everywhere. */
+/* Coral and black. The first screen is coral; practising is dark, so the dancer stands out. Corners are
+   square everywhere. */
 @theme {
-  --color-page: #181824;
-  /* Behind the video, where it doesn't fill its space. */
-  --color-stage: #0e0e16;
-  --color-panel: #26253b;
-  --color-line: #3b3a55;
+  --color-page: #161616;
+  --color-panel: #2b2b2b;
   --color-ink: #ffffff;
-  --color-quiet: #a3a2b5;
-  --color-action: #ff5a45;
-  --color-action-ink: #181824;
+  --color-quiet: #b8b8b8;
+  --color-action: #ff5a3c;
+  --color-action-ink: #161616;
   /* A setting that is switched on. */
   --color-on: #ffffff;
-  --color-on-ink: #181824;
+  --color-on-ink: #161616;
   --color-focus: #ffffff;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-source-serif), Georgia, serif;
+  --font-display: var(--font-archivo), system-ui, sans-serif;
 }
 
-/* A phone on its side: too short to stack the controls under the video. */
-@custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
+/* The controls sit beside the video on a phone on its side, and on a wide screen. */
+@custom-variant beside (@media ((orientation: landscape) and (max-height: 480px)) or (min-width: 1024px));
+
+/* A button on the practice screen. The narrow ones are all one width, so they line up in columns. */
+@utility control {
+  min-height: --spacing(14);
+  background: var(--color-panel);
+  font-weight: 600;
+}
+
+/* On the body, not the screen itself, so the colour also fills the phone's edges. */
+body:has([data-screen="start"]) {
+  --color-page: #ff5a3c;
+  --color-ink: #161616;
+  --color-quiet: #3d150c;
+  --color-action: #161616;
+  --color-action-ink: #ffffff;
+  --color-focus: #161616;
+}
 
 :root {
   color-scheme: dark;
@@ -34,4 +49,12 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:active:not([aria-disabled="true"]) {
+  opacity: 0.8;
 }
