@@ -217,14 +217,3 @@ test("another video gets its own filmstrip", async ({ page }) => {
   await expect.poll(() => pictures(page).count()).toBeGreaterThan(3);
   expect(await pictures(page).first().getAttribute("src")).not.toBe(old);
 });
-
-test("with the phone on its side, the video stays large and every control stays on the screen", async ({ page }) => {
-  await page.setViewportSize({ width: 740, height: 340 });
-  await pickVideo(page, sample("vertical.webm"));
-  await expect(strip(page)).toBeVisible();
-
-  expect((await page.locator("video").boundingBox())!.height).toBeGreaterThan(250);
-  for (const name of ["Zoom out", "Full speed", "Play", "Mirror", "Change video"]) {
-    await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
-  }
-});

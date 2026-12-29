@@ -10,7 +10,7 @@ A dancer swaps the open video for another one without going back. The new video 
 
 ## How to get to it (user POV)
 
-- Choose `Change video`, next to the play button. It shows only when a video is open.
+- Choose `Change` (its full name is `Change video`), beside the video. It shows only when a video is open.
 
 ## Driving it with control.mjs
 

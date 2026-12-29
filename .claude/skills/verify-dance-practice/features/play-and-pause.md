@@ -10,7 +10,7 @@ One tap plays the open video and one tap pauses it, on the button or on the pict
 
 ## How to get to it (user POV)
 
-- Choose `Play` or `Pause` under the video.
+- Choose `Play` or `Pause` beside the video.
 - Tap the picture.
 
 ## Driving it with control.mjs

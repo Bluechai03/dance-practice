@@ -245,7 +245,7 @@ test("changing speed or mirror leaves the loop alone", async ({ page }) => {
   await drag(page, "Whole loop", 60);
   const before = await loopOf(page);
 
-  await button(page, "Slower").click();
+  await button(page, "0.5×").click();
   await button(page, "Mirror").click();
 
   expect(await loopOf(page)).toEqual(before);

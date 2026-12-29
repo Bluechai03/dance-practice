@@ -27,7 +27,8 @@ const usage = `control.mjs <command>
   click <button>             tap a button by its exact name
   tap-video                  tap the picture itself
   tap-filmstrip <percent>    tap the filmstrip this far across the part that shows
-  slide-speed <speed>        drag the fader along the speed line to a speed from 0.25 to 1
+  slide-speed <speed>        drag the fader in the open "Exact speed" panel to a speed from 0.25 to 1
+  layout                     print how much of the screen the picture has, and which buttons lie over it
   filmstrip                  print how the filmstrip looks now
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
@@ -301,6 +302,33 @@ async function keepRunning(run) {
       await page.mouse.move(at(Number(speed)), y + height / 2, { steps: 10 });
       await page.mouse.up();
     },
+    layout: async () =>
+      video.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const scale = Math.min(box.width / element.videoWidth, box.height / element.videoHeight);
+        const width = element.videoWidth * scale;
+        const height = element.videoHeight * scale;
+        const x = box.x + (box.width - width) / 2;
+        const y = box.y + (box.height - height) / 2;
+        const buttons = [...document.querySelectorAll("button")].filter(
+          (item) => getComputedStyle(item).visibility === "visible",
+        );
+        const name = (item) => item.ariaLabel ?? item.innerText;
+        const boxOf = (item) => item.getBoundingClientRect();
+        return {
+          picture: `${Math.round(width)}x${Math.round(height)}`,
+          screen: `${innerWidth}x${innerHeight}`,
+          percentOfScreen: Math.round((100 * width * height) / (innerWidth * innerHeight)),
+          buttons: buttons.map(name),
+          overPicture: buttons
+            .filter((item) => {
+              const { left, right, top, bottom } = boxOf(item);
+              return right > x + 1 && left < x + width - 1 && bottom > y + 1 && top < y + height - 1;
+            })
+            .map(name),
+          under44: buttons.filter((item) => boxOf(item).width < 43.5 || boxOf(item).height < 43.5).map(name),
+        };
+      }),
     filmstrip: async () => ({
       ...(await page.getByTestId("filmstrip").evaluate((element) => ({
         scrollable: element.scrollWidth > element.clientWidth + 1,

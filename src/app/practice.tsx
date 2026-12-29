@@ -38,7 +38,7 @@ export function Practice() {
   const pick = () => picker.current?.click();
 
   return (
-    <main className="relative isolate flex h-dvh flex-col beside:flex-row">
+    <main className="relative isolate flex h-dvh flex-col">
       {/* The bar around the page on a phone. */}
       <meta name="theme-color" content="#161616" />
       <input

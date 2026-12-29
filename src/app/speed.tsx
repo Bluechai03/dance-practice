@@ -1,26 +1,78 @@
+import type { RefObject } from "react";
+import { SlidersIcon } from "./icons";
+import { Tool } from "./tool";
+
 const SLOWEST = 0.25;
 const FULL = 1;
 // Counted in twentieths, because adding 0.05 again and again drifts to numbers like 0.8500000000000001.
 const STEPS_PER_UNIT = 20;
+// The speeds that are one tap away.
+const QUICK = [1, 0.75, 0.5];
 
 const step = (speed: number, by: 1 | -1) =>
   Math.min(FULL, Math.max(SLOWEST, (Math.round(speed * STEPS_PER_UNIT) + by) / STEPS_PER_UNIT));
 
-type SpeedProps = {
+type QuickSpeedsProps = {
   speed: number;
   onChange: (speed: number) => void;
+  exactOpen: boolean;
+  exactButton: RefObject<HTMLButtonElement | null>;
+  onExact: () => void;
+};
+
+// The usual speeds, and a button for any other one. That button shows the speed when it isn't a usual one, so
+// the current speed can always be read.
+export function QuickSpeeds({ speed, onChange, exactOpen, exactButton, onExact }: QuickSpeedsProps) {
+  const usual = QUICK.includes(speed);
+  return (
+    <div role="group" aria-label="Speed" className="tool-group flex-4 block-tools:flex-none">
+      {QUICK.map((quick) => (
+        <button
+          key={quick}
+          type="button"
+          aria-pressed={speed === quick}
+          onClick={() => onChange(quick)}
+          className="tool shout text-2xl aria-pressed:bg-on aria-pressed:text-on-ink"
+        >
+          {quick}×
+        </button>
+      ))}
+      <Tool
+        ref={exactButton}
+        icon={<SlidersIcon />}
+        label={usual ? "Exact" : `${speed}×`}
+        aria-label={usual ? "Exact speed" : `Exact speed, ${speed}×`}
+        title="Choose an exact speed"
+        aria-expanded={exactOpen}
+        onClick={onExact}
+        className={usual ? "aria-expanded:bg-panel" : "bg-on text-on-ink"}
+      />
+    </div>
+  );
+}
+
+type ExactSpeedProps = {
+  speed: number;
+  onChange: (speed: number) => void;
+  onClose: () => void;
 };
 
 const MARKS = [0.25, 0.5, 0.75, 1];
 const across = (speed: number) => `${((speed - SLOWEST) / (FULL - SLOWEST)) * 100}%`;
 
-// Slows the video down: slide the fader along the line, or use the buttons for small steps. At either end
-// a button stays focusable and does nothing, so a keyboard user doesn't lose their place.
-export function Speed({ speed, onChange }: SpeedProps) {
-  const button = "control shrink-0 bg-transparent -outline-offset-3 aria-disabled:text-ink/40";
+// Any speed: slide the fader along the line, or use the buttons for small steps. It takes the filmstrip's
+// place while it's open, so it never covers the video. At either end a button stays focusable and does
+// nothing, so a keyboard user doesn't lose their place.
+export function ExactSpeed({ speed, onChange, onClose }: ExactSpeedProps) {
+  const button = "tool max-h-none flex-none -outline-offset-3 aria-disabled:text-ink/40";
 
   return (
-    <div role="group" aria-label="Speed controls" className="flex items-stretch bg-panel">
+    <div
+      role="group"
+      aria-label="Exact speed"
+      className="absolute inset-0 z-2 flex items-stretch bg-page"
+      onKeyDown={(event) => event.key === "Escape" && onClose()}
+    >
       <button
         type="button"
         aria-label="Slower"
@@ -31,7 +83,7 @@ export function Speed({ speed, onChange }: SpeedProps) {
         −
       </button>
       <div className="relative min-w-0 flex-1 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-focus">
-        <div className="absolute inset-x-5 top-5.5 h-1 bg-ink">
+        <div className="absolute inset-x-5 top-1/2 h-1 bg-ink">
           {MARKS.map((mark) => (
             <span key={mark} className="absolute top-0 -ml-0.5 h-2 w-1 bg-ink" style={{ left: across(mark) }} />
           ))}
@@ -40,11 +92,15 @@ export function Speed({ speed, onChange }: SpeedProps) {
             style={{ left: across(speed) }}
           />
         </div>
-        <output aria-label="Speed" className="shout absolute inset-x-0 bottom-0.5 text-center text-xl tabular-nums">
+        <output
+          aria-label="Current speed"
+          className="shout absolute inset-x-0 bottom-[calc(50%+0.875rem)] text-center text-2xl tabular-nums"
+        >
           {speed}×
         </output>
         <input
           type="range"
+          autoFocus
           aria-label="Slide to change the speed"
           min={SLOWEST}
           max={FULL}
@@ -63,13 +119,8 @@ export function Speed({ speed, onChange }: SpeedProps) {
       >
         +
       </button>
-      <button
-        type="button"
-        aria-disabled={speed === FULL}
-        onClick={() => onChange(FULL)}
-        className={`${button} w-16 text-sm leading-tight`}
-      >
-        Full speed
+      <button type="button" onClick={onClose} className={`${button} w-16 bg-panel text-sm`}>
+        Done
       </button>
     </div>
   );

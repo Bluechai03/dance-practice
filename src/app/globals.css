@@ -51,7 +51,151 @@
   }
 }
 
-/* A button on the practice screen. The narrow ones are all one width, so they line up in columns. */
+/* The screen with a video open: the video, the tools, and a dock with the filmstrip. They never overlap, and the
+   video gets the most space. Saved TikToks and reels are taller and thinner than the space above the dock, so
+   the tools stand beside them in room that would be empty. `--shape` is the video's width divided by its height. */
+@utility practice {
+  --shape: 0.5625;
+  --panel: calc(18rem + env(safe-area-inset-right));
+  --dock: --spacing(24);
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template: "video tools" minmax(0, 1fr) "dock dock" auto / minmax(0, 1fr) --spacing(16);
+  padding-top: env(safe-area-inset-top);
+
+  /* A Home Screen app has more height than a dance needs, so the dock can take some. */
+  @media (max-aspect-ratio: 1/2) and (min-height: 740px) {
+    --dock: --spacing(36);
+  }
+
+  &[data-shape="wide"] {
+    grid-template: "video" minmax(0, 1fr) "tools" auto "dock" auto / minmax(0, 1fr);
+  }
+
+  @variant beside {
+    padding-top: 0;
+    padding-left: env(safe-area-inset-left);
+
+    &,
+    &[data-shape="wide"] {
+      --video: min(100dvw - var(--panel) - env(safe-area-inset-left), 100dvh * var(--shape));
+      grid-template: ". video tools" minmax(auto, 1fr) ". video dock" minmax(auto, 1fr) / 1fr var(--video) var(--panel);
+    }
+  }
+
+  @variant lg {
+    --panel: 24rem;
+    --dock: --spacing(36);
+
+    /* In the middle of a wide screen, so the controls stay close to the video. */
+    &,
+    &[data-shape="wide"] {
+      grid-template: ". video tools ." minmax(auto, 1fr) ". video dock ." minmax(auto, 1fr) / 1fr var(--video) var(--panel) 1fr;
+    }
+  }
+
+  /* The video fills the screen. The controls keep their places, unseen, so they come back as they were left. */
+  &[data-controls="hidden"] {
+    > :is(.tools, .dock) {
+      visibility: hidden;
+    }
+    > video {
+      position: fixed;
+      inset: 0;
+    }
+  }
+
+  /* The tools wait for the video's shape, so they don't jump. They come anyway if it takes long. */
+  &[data-shape="unknown"] > :is(.tools, .dock) {
+    animation: arrive 0s 1s backwards;
+  }
+}
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* Tools in a block instead of a column. */
+@custom-variant block-tools {
+  @media ((orientation: landscape) and (max-height: 480px)) or (min-width: 1024px) {
+    @slot;
+  }
+  [data-shape="wide"] & {
+    @slot;
+  }
+}
+
+/* Dark enough to read white text on, whatever is behind it. */
+@utility pane {
+  background: rgb(22 22 22 / 0.6);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-page);
+  }
+}
+
+@utility tools {
+  @apply pane;
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  gap: --spacing(1);
+  padding: --spacing(1);
+
+  @variant block-tools {
+    justify-content: flex-end;
+  }
+  @variant beside {
+    padding-right: max(--spacing(1), env(safe-area-inset-right));
+  }
+}
+
+@utility dock {
+  @apply pane;
+  grid-area: dock;
+  padding: --spacing(1) 0 max(--spacing(1), env(safe-area-inset-bottom)) --spacing(1);
+
+  > :first-child {
+    height: var(--dock);
+  }
+  position: relative;
+
+  @variant beside {
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* Buttons that belong together share one tile. */
+@utility tool-group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-panel);
+
+  @variant block-tools {
+    flex-direction: row;
+  }
+}
+
+/* A button on the practice screen. In a column they share the height evenly. */
+@utility tool {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: --spacing(20);
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+
+  @variant block-tools {
+    min-height: --spacing(12);
+  }
+}
+
+/* A button on the start screens. */
 @utility control {
   min-height: --spacing(14);
   background: var(--color-panel);
