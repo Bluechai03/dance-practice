@@ -438,3 +438,37 @@ test("with a loop, the marker can be dragged while paused and the loop stays whe
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(6);
   expect(await loop.getAttribute("aria-valuetext")).toBe(before);
 });
+
+// The marker has to keep up with the video after every way a drag can finish. An iPhone may not say that the
+// finger was lifted, so these leave out what a page is told about it.
+for (const [how, lost] of [
+  ["after a drag", []],
+  ["when the pointer events for lifting the finger never arrive", ["pointerup", "pointercancel", "lostpointercapture"]],
+  [
+    "when nothing says the finger was lifted",
+    ["pointerup", "pointercancel", "lostpointercapture", "touchend", "touchcancel"],
+  ],
+] as const) {
+  test(`the marker follows the playing video ${how}`, async ({ page }) => {
+    await page.addInitScript((lost) => {
+      for (const event of lost) window.addEventListener(event, (gone) => gone.stopImmediatePropagation(), true);
+    }, lost);
+    await page.reload();
+    await pickVideo(page, sample("one-minute.webm"));
+    await expect(strip(page)).toBeVisible();
+    await (await holdAndDrag(page, 100))();
+    await expect.poll(() => placeInVideo(page)).toBeGreaterThan(5);
+    const before = await markerMoment(page, 60);
+
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+
+    await expect.poll(() => markerMoment(page, 60)).toBeGreaterThan(before + 1);
+    expect(Math.abs((await markerMoment(page, 60)) - (await placeInVideo(page)))).toBeLessThan(0.3);
+
+    // The next drag works too.
+    const letGo = await holdAndDrag(page, 60);
+    await expect.poll(() => isPlaying(page)).toBe(false);
+    await expect.poll(() => markerMoment(page, 60)).toBeGreaterThan(before + 4);
+    await letGo();
+  });
+}
