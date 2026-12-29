@@ -67,10 +67,15 @@ export function Practice() {
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
         <div className="start-screen">
-          <h1 className="shout text-[min(38vw,18dvh)] beside:text-[min(32dvh,16.5vw)]">
-            Run it <br />
-            back
-          </h1>
+          <div className="beside:w-min">
+            <h1 className="shout text-[min(38vw,18dvh)] beside:text-[min(32dvh,16.5vw)]">
+              Run it <br />
+              back
+            </h1>
+            <p className="pt-5 text-lg text-quiet short:pt-3">
+              Use a video saved on your phone. <span className="inline-block">It’s never uploaded.</span>
+            </p>
+          </div>
           <div className="flex min-h-0 w-full flex-1 flex-col sm:max-w-md beside:mt-0! beside:max-w-none">
             {failed && (
               <p role="alert" className="pb-3 text-lg font-semibold">
@@ -82,13 +87,10 @@ export function Practice() {
             <button type="button" onClick={pick} className="main-button">
               Choose a video
             </button>
-            <p className="pt-3 text-quiet">
-              Use one saved on your phone. <span className="inline-block">It’s never uploaded.</span>
-            </p>
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="min-h-12 self-start text-left font-semibold underline decoration-2 underline-offset-4"
+              className="mt-2 min-h-12 self-start text-left font-semibold underline decoration-2 underline-offset-4"
             >
               Save one from TikTok or Instagram
             </button>
