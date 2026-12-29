@@ -27,6 +27,7 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 ## Features
 
 - [Open a video](./open-a-video.md): the first screen, picking a video, and a file that can't be opened.
+- [Save guide](./save-guide.md): how to save a dance from TikTok or Instagram first.
 - [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
 - [Change video](./change-video.md): swapping to another video, also while one plays.
 - [Screen stays on](./screen-stays-on.md): the phone is kept awake only while the video plays.

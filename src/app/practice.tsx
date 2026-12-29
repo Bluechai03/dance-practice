@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { Player } from "./player";
+import { SaveGuide } from "./save-guide";
 
 // The practice screen: pick a video from the phone, then play it. The video is read straight from the
 // phone and never uploaded.
@@ -11,6 +12,7 @@ export function Practice() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   useWakeLock(playing);
 
   // Lets go of the previous video when another one is picked.
@@ -22,6 +24,7 @@ export function Practice() {
   const openVideo = (file: File) => {
     setFailed(false);
     setPlaying(false);
+    setGuideOpen(false);
     setVideoUrl(URL.createObjectURL(file));
   };
 
@@ -59,8 +62,10 @@ export function Practice() {
           onFail={giveUp}
           onPickAnother={pick}
         />
+      ) : guideOpen ? (
+        <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
-        <div className="flex flex-1 flex-col justify-between gap-6 pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+        <div className="start-screen">
           {/* As big as the screen allows, in three lines. */}
           <h1 className="font-display text-[min(15.5vw,21dvh)] [@media(max-height:480px)]:text-[17dvh] leading-[0.92] font-extrabold tracking-[-0.02em] [font-stretch:80%]">
             Learn a dance, <br />
@@ -82,6 +87,13 @@ export function Practice() {
               className="min-h-16 bg-action px-6 text-xl font-semibold text-action-ink"
             >
               Choose a video
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="min-h-12 text-lg font-semibold underline decoration-2 underline-offset-4"
+            >
+              Save one from TikTok or Instagram
             </button>
           </div>
         </div>

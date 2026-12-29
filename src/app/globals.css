@@ -20,11 +20,37 @@
 /* The controls sit beside the video on a phone on its side, and on a wide screen. */
 @custom-variant beside (@media ((orientation: landscape) and (max-height: 480px)) or (min-width: 1024px));
 
+/* A small phone, or any phone on its side. */
+@custom-variant short (@media (max-height: 620px));
+
 /* A button on the practice screen. The narrow ones are all one width, so they line up in columns. */
 @utility control {
   min-height: --spacing(14);
   background: var(--color-panel);
   font-weight: 600;
+}
+
+/* The coral screens: a heading at the top and the buttons at the bottom, clear of the phone's edges. A phone
+   on its side has no height to spare, so they go next to each other. */
+@utility start-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: --spacing(6);
+  overflow-y: auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+
+  @media (max-height: 480px) {
+    flex-direction: row;
+    padding-top: max(1rem, env(safe-area-inset-top));
+
+    > :last-child {
+      flex: 1;
+      margin-top: auto;
+    }
+  }
 }
 
 /* On the body, not the screen itself, so the colour also fills the phone's edges. */
@@ -34,6 +60,9 @@ body:has([data-screen="start"]) {
   --color-quiet: #3d150c;
   --color-action: #161616;
   --color-action-ink: #ffffff;
+  --color-panel: #e84a2d;
+  --color-on: #161616;
+  --color-on-ink: #ffffff;
   --color-focus: #161616;
 }
 
