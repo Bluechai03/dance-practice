@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
 import { jumpBackTo, newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
@@ -61,7 +60,6 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
   const [shape, setShape] = useState<number | null>(null);
   const exactButton = useRef<HTMLButtonElement>(null);
   const [exactOpen, setExactOpen] = useState(false);
-  const hideButton = useRef<HTMLButtonElement>(null);
   const [controlsHidden, setControlsHidden] = useState(false);
 
   useEffect(() => {
@@ -112,12 +110,6 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
     setExactOpen(false);
     exactButton.current?.focus();
   };
-  const showControls = () => {
-    // The button can only take the focus once it shows again.
-    flushSync(() => setControlsHidden(false));
-    hideButton.current?.focus();
-  };
-
   const toggle = () => {
     const element = video.current;
     if (!element) return;
@@ -136,7 +128,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
       className="practice"
       data-shape={shape === null ? "unknown" : shape > WIDE ? "wide" : "tall"}
       data-controls={controlsHidden ? "hidden" : "shown"}
-      onKeyDown={(event) => event.key === "Escape" && controlsHidden && showControls()}
+      onKeyDown={(event) => event.key === "Escape" && setControlsHidden(false)}
       style={shape === null ? undefined : ({ "--shape": shape } as CSSProperties)}
     >
       <Glow video={video} mirrored={mirrored} />
@@ -169,26 +161,28 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         }}
         onError={onFail}
       />
-      <div className="tools">
-        <div className="tool-group flex-5 block-tools:flex-none">
-          <Tool
-            ref={hideButton}
-            icon={<FullViewIcon />}
-            label="Hide"
-            aria-label="Hide controls"
-            title="Hide the controls and fill the screen"
-            onClick={() => setControlsHidden(true)}
-          />
-          <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
+      <div className="floats" data-playing={playing}>
+        {/* There is nothing to compare until a setting has changed. */}
+        {changed && (
           <Tool
             icon={<OriginalIcon />}
             label="Original"
             title="Switch between your settings and the original video"
-            aria-pressed={original && changed}
-            aria-disabled={!changed}
-            onClick={() => changed && setOriginal(!original)}
-            className="aria-disabled:text-ink/40 aria-pressed:bg-on aria-pressed:text-on-ink"
+            aria-pressed={original}
+            onClick={() => setOriginal(!original)}
           />
+        )}
+        <Tool
+          icon={<FullViewIcon leave={controlsHidden} />}
+          label={controlsHidden ? "Show" : "Hide"}
+          aria-label={controlsHidden ? "Show controls" : "Hide controls"}
+          title={controlsHidden ? "Show the controls" : "Hide the controls and fill the screen"}
+          onClick={() => setControlsHidden(!controlsHidden)}
+        />
+      </div>
+      <div className="tools">
+        <div className="tool-group flex-3 block-tools:flex-none">
+          <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
           <Tool
             icon={<MirrorIcon />}
             label="Mirror"
@@ -236,18 +230,6 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         </div>
         {exactOpen && <ExactSpeed speed={speed} onChange={setSpeed} onClose={closeExact} />}
       </div>
-      {controlsHidden && (
-        <button
-          type="button"
-          autoFocus
-          aria-label="Show controls"
-          title="Show controls"
-          onClick={showControls}
-          className="pane fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] grid size-12 place-items-center -outline-offset-3"
-        >
-          <FullViewIcon leave />
-        </button>
-      )}
     </div>
   );
 }

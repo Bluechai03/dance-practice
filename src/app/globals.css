@@ -104,6 +104,12 @@
       position: fixed;
       inset: 0;
     }
+    > .floats {
+      position: fixed;
+      inset: env(safe-area-inset-top) 0 auto;
+      width: min(100dvw, 100dvh * var(--shape));
+      margin-inline: auto;
+    }
   }
 
   /* The tools wait for the video's shape, so they don't jump. They come anyway if it takes long. */
@@ -149,6 +155,59 @@
   }
   @variant beside {
     padding-right: max(--spacing(1), env(safe-area-inset-right));
+  }
+}
+
+/* The two buttons that change the view float on the video's top corners, and stay there when the other controls are
+   hidden. TikTok and Instagram cover the top of a video themselves, so little of a dance is lost there. They have
+   a corner each: the video grows when the controls hide, and side by side, one would land where the other was,
+   under a finger that taps twice. While the dance plays, they shrink to their icons. Where to tap stays the same. */
+@utility floats {
+  grid-area: video;
+  align-self: start;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+
+  > button {
+    flex: none;
+    width: --spacing(15);
+    height: --spacing(13);
+    pointer-events: auto;
+    /* Darker than a pane, because the video behind it isn't blurred. */
+    background: rgb(22 22 22 / 0.65);
+
+    &:last-child {
+      margin-left: auto;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--color-on);
+      color: var(--color-on-ink);
+    }
+  }
+
+  &[data-playing="true"] > button:not([aria-pressed="true"], :focus-visible) {
+    background: none;
+
+    > svg {
+      box-sizing: content-box;
+      margin: --spacing(-1.5);
+      padding: --spacing(1.5);
+      background: rgb(22 22 22 / 0.65);
+    }
+    > span {
+      opacity: 0;
+    }
+
+    /* A mouse that rests on a button brings its name back. A finger leaves a hover behind, so not on phones. */
+    @media (hover: hover) {
+      &:hover > span {
+        opacity: 1;
+        background: rgb(22 22 22 / 0.65);
+      }
+    }
   }
 }
 
