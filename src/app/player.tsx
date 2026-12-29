@@ -32,15 +32,17 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
   const [chosenMirrored, setChosenMirrored] = useState(false);
   const [chosenSpeed, setChosenSpeed] = useState(1);
-  // Null while the whole video plays.
+  // Kept while the loop is off, so turning it on brings it back. Null until the first one.
   const [chosenLoop, setChosenLoop] = useState<Loop | null>(null);
+  const [looping, setLooping] = useState(false);
   const [original, setOriginal] = useState(false);
-  const changed = chosenMirrored || chosenSpeed !== 1 || chosenLoop !== null;
+  const changed = chosenMirrored || chosenSpeed !== 1 || looping;
 
   // What the video does now.
   const mirrored = chosenMirrored && !original;
   const speed = original ? 1 : chosenSpeed;
-  const loop = original ? null : chosenLoop;
+  // Null while the whole video plays.
+  const loop = looping && !original ? chosenLoop : null;
 
   // Using a control means the dancer wants their own settings again.
   const setMirrored = (value: boolean) => {
@@ -51,8 +53,9 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
     setChosenSpeed(value);
     setOriginal(false);
   };
-  const setLoop = (value: Loop | null) => {
+  const setLoop = (value: Loop) => {
     setChosenLoop(value);
+    setLooping(true);
     setOriginal(false);
   };
 
@@ -99,8 +102,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   }, []);
 
   const toggleLoop = () => {
-    // In the original, this brings back the loop that was there.
-    if (loop) setLoop(null);
+    if (loop) setLooping(false);
     // Until the video has opened, there's nothing to loop yet.
     else if (duration !== null) {
       // Without a known length, the loop takes its full 4 seconds. If the video ends sooner, it repeats from there.
