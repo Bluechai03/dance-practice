@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { exactClock } from "@/lib/clock";
 import { moveHandle, moveLoop, type Handle, type Loop } from "@/lib/loop";
 import { useStripDrag } from "./use-strip-drag";
@@ -98,6 +98,12 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
     onKeyDown: onKeyDown(part),
   });
 
+  // A tap still jumps to that moment, also beside the loop, where a handle can be grabbed but doesn't show. The end
+  // of a drag isn't a tap.
+  const ignoreEndOfDrag = (event: MouseEvent) => {
+    if (justDragged.current) event.stopPropagation();
+  };
+
   const start = xOf(loop.start);
   const end = xOf(loop.end);
   const inside = Math.min(GRAB_INSIDE, (end - start) / 4);
@@ -114,14 +120,13 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
         data-testid="loop-box"
         className={`${part} cursor-grab border-y-4 border-loop`}
         style={{ left: start, width: end - start }}
-        // A tap on the loop still jumps to that moment. The end of a drag isn't a tap.
-        onClick={(event) => justDragged.current && event.stopPropagation()}
+        onClick={ignoreEndOfDrag}
       />
       <div
         {...slider("start", "Loop start")}
         className={`${part} z-2 cursor-ew-resize`}
         style={{ left: start - GRAB_OUTSIDE, width: GRAB_OUTSIDE + inside }}
-        onClick={(event) => event.stopPropagation()}
+        onClick={ignoreEndOfDrag}
       >
         <div className={`${bar} rounded-l-[7px]`} style={{ right: inside }}>
           <div className={grip} />
@@ -131,7 +136,7 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
         {...slider("end", "Loop end")}
         className={`${part} z-2 cursor-ew-resize`}
         style={{ left: end - inside, width: GRAB_OUTSIDE + inside }}
-        onClick={(event) => event.stopPropagation()}
+        onClick={ignoreEndOfDrag}
       >
         <div className={`${bar} rounded-r-[7px]`} style={{ left: inside }}>
           <div className={grip} />
