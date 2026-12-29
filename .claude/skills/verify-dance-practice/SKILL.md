@@ -46,7 +46,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `click "<button>"` | Taps a button by its exact name |
 | `tap-video` | Taps the picture |
 | `tap-filmstrip <percent>` | Taps the filmstrip, this far across the part that shows |
-| `slide-speed <speed>` | Drags the trainer along the speed line, from where it is to this speed |
+| `slide-speed <speed>` | Drags the fader along the speed line, from where it is to this speed |
 | `filmstrip` | Prints its width, whether it scrolls, how many pictures it has, and the place |
 | `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
 | `loop` | Prints where the loop starts and ends, or `null` when there is none |

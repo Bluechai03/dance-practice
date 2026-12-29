@@ -1,5 +1,3 @@
-import { TRAINER } from "./crew";
-
 const SLOWEST = 0.25;
 const FULL = 1;
 // Counted in twentieths, because adding 0.05 again and again drifts to numbers like 0.8500000000000001.
@@ -16,7 +14,7 @@ type SpeedProps = {
 const MARKS = [0.25, 0.5, 0.75, 1];
 const across = (speed: number) => `${((speed - SLOWEST) / (FULL - SLOWEST)) * 100}%`;
 
-// Slows the video down: slide the trainer along the line, or use the buttons for small steps. At either end
+// Slows the video down: slide the fader along the line, or use the buttons for small steps. At either end
 // a button stays focusable and does nothing, so a keyboard user doesn't lose their place.
 export function Speed({ speed, onChange }: SpeedProps) {
   const button = "control shrink-0 aria-disabled:text-ink/40";
@@ -37,10 +35,10 @@ export function Speed({ speed, onChange }: SpeedProps) {
           {MARKS.map((mark) => (
             <span key={mark} className="absolute top-0 -ml-0.5 h-2 w-1 bg-ink" style={{ left: across(mark) }} />
           ))}
-          <svg viewBox="-13 -13 40 25" aria-hidden="true" className="absolute bottom-0.5 h-6 w-10 -translate-x-1/2" style={{ left: across(speed) }}>
-            <path d={TRAINER} className="fill-ink stroke-page" strokeWidth="3" />
-            <path d="M-8 6h30" className="stroke-action" strokeWidth="5" />
-          </svg>
+          <span
+            className="absolute -top-3 h-6 w-3.5 -translate-x-1/2 border-x-5 border-ink bg-action outline-3 outline-panel"
+            style={{ left: across(speed) }}
+          />
         </div>
         <output aria-label="Speed" className="shout absolute inset-x-0 bottom-0.5 text-center text-xl tabular-nums">
           {speed}×

@@ -27,7 +27,7 @@ const usage = `control.mjs <command>
   click <button>             tap a button by its exact name
   tap-video                  tap the picture itself
   tap-filmstrip <percent>    tap the filmstrip this far across the part that shows
-  slide-speed <speed>        drag the trainer along the speed line to a speed from 0.25 to 1
+  slide-speed <speed>        drag the fader along the speed line to a speed from 0.25 to 1
   filmstrip                  print how the filmstrip looks now
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
@@ -294,7 +294,7 @@ async function keepRunning(run) {
     "slide-speed": async (speed) => {
       const line = page.getByRole("slider", { name: "Slide to change the speed" });
       const { x, y, width, height } = await line.boundingBox();
-      // The trainer is 40 pixels wide, so its middle stops 20 pixels from either end.
+      // The fader is 40 pixels wide, so its middle stops 20 pixels from either end.
       const at = (value) => x + 20 + ((value - 0.25) / 0.75) * (width - 40);
       await page.mouse.move(at(Number(await line.inputValue())), y + height / 2);
       await page.mouse.down();

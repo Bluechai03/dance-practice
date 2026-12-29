@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useWakeLock } from "@/lib/use-wake-lock";
-import { Crew } from "./crew";
+import { Count } from "./count";
 import { Player } from "./player";
 import { SaveGuide } from "./save-guide";
 
@@ -67,10 +67,9 @@ export function Practice() {
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
         <div className="start-screen">
-          <h1 className="shout text-[min(23vw,12.5dvh)] beside:text-[min(21dvh,12vw)]">
-            Learn it <br />
-            before the <br />
-            trend dies
+          <h1 className="shout text-[min(36vw,19dvh)] beside:text-[min(32dvh,18vw)]">
+            Run it <br />
+            back
           </h1>
           <div className="flex min-h-0 w-full flex-1 flex-col sm:max-w-md beside:mt-0! beside:max-w-none">
             {failed && (
@@ -78,9 +77,7 @@ export function Practice() {
                 That video can’t be opened. <span className="inline-block">Try another one.</span>
               </p>
             )}
-            <div className="beams relative min-h-0 flex-1 max-sm:-mx-4">
-              <Crew className="absolute inset-0 size-full" />
-            </div>
+            <Count className="min-h-0 flex-1 max-sm:-mx-4" />
             <button type="button" onClick={pick} className="shout min-h-18 shrink-0 max-sm:-mx-4 bg-action px-4 text-4xl text-action-ink">
               Choose a video
             </button>
