@@ -34,7 +34,9 @@ const open = async (page: Page, name: string) => {
   await expect(page.getByTestId("filmstrip").locator("img").first()).toBeVisible();
 };
 
-const BUTTONS = ["Hide controls", "Change video", "Original", "Mirror", "Loop"];
+// The only two that float on the video.
+const FLOATING = ["Original", "Hide controls"];
+const BUTTONS = [...FLOATING, "Change video", "Mirror", "Loop"];
 const SPEEDS = ["1×", "0.75×", "0.5×", "Exact speed"];
 
 for (const [screen, width, height, share] of [
@@ -43,7 +45,7 @@ for (const [screen, width, height, share] of [
   ["a phone on its side", 750, 342, 0.2],
   ["a laptop", 1280, 800, 0.3],
 ] as const) {
-  test(`on ${screen}, a tall video gets the space and no control covers it`, async ({ page }) => {
+  test(`on ${screen}, a tall video gets the space, and only the two view buttons float on it`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "vertical.webm");
     await button(page, "Loop").click();
@@ -51,14 +53,14 @@ for (const [screen, width, height, share] of [
     for (const name of [...BUTTONS, ...SPEEDS, "Play", "Zoom in", "Zoom out", "Start later", "End earlier"]) {
       await expect(button(page, name)).toBeInViewport({ ratio: 1 });
     }
-    expect(await buttonsOverPicture(page)).toEqual([]);
+    expect(await buttonsOverPicture(page)).toEqual(FLOATING);
     const before = await pictureBox(page);
     expect((before.width * before.height) / (width * height)).toBeGreaterThan(share);
 
     // The panel for an exact speed takes the filmstrip's place, not the video's.
     await button(page, "Exact speed").click();
     await expect(button(page, "Done")).toBeInViewport({ ratio: 1 });
-    expect(await buttonsOverPicture(page)).toEqual([]);
+    expect(await buttonsOverPicture(page)).toEqual(FLOATING);
     expect(await pictureBox(page)).toEqual(before);
   });
 }
@@ -79,7 +81,7 @@ test("hiding the controls makes the video bigger, and speed, mirror and loop car
 
   await button(page, "Hide controls").click();
 
-  await expect(page.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button")).toHaveText(["Original", "Show"]);
   await expect(page.getByRole("slider")).toHaveCount(0);
   expect((await pictureBox(page)).width).toBeGreaterThan(before.width + 40);
   await page.locator("video").click();
@@ -104,6 +106,47 @@ test("hiding the controls makes the video bigger, and speed, mirror and loop car
   expect(await pictureBox(page)).toEqual(before);
 });
 
+test("Original works while the controls are hidden, with a tap in the same spot", async ({ page }) => {
+  await open(page, "vertical.webm");
+  await button(page, "0.5×").click();
+  const { x, y, width, height } = (await button(page, "Original").boundingBox())!;
+  const tap = () => page.touchscreen.tap(x + width / 2, y + height / 2);
+  const speed = () => page.locator("video").evaluate((video: HTMLVideoElement) => video.playbackRate);
+
+  await button(page, "Hide controls").click();
+
+  await tap();
+  await expect.poll(speed).toBe(1);
+  await tap();
+  await expect.poll(speed).toBe(0.5);
+  await expect(button(page, "Show controls")).toBeVisible();
+});
+
+test("tapping Hide twice by accident doesn't press another button", async ({ page }) => {
+  await open(page, "vertical.webm");
+  await button(page, "Mirror").click();
+  const { x, y, width, height } = (await button(page, "Hide controls").boundingBox())!;
+
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect(button(page, "Show controls")).toBeVisible();
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+
+  await expect(button(page, "Show controls")).toBeVisible();
+  await expect(button(page, "Original")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("while the video plays, the floating buttons drop their names but can be tapped in the same place", async ({ page }) => {
+  await open(page, "one-minute.webm");
+  const hide = button(page, "Hide controls");
+  const place = await hide.boundingBox();
+  await expect(hide.getByText("Hide")).toHaveCSS("opacity", "1");
+
+  await button(page, "Play").click();
+
+  await expect(hide.getByText("Hide")).toHaveCSS("opacity", "0");
+  expect(await hide.boundingBox()).toEqual(place);
+});
+
 test("Escape brings the controls back", async ({ page }) => {
   await open(page, "vertical.webm");
   await button(page, "Hide controls").click();
@@ -114,7 +157,8 @@ test("Escape brings the controls back", async ({ page }) => {
 test("Original shows the video as it was made, and a second tap brings the settings back", async ({ page }) => {
   await open(page, "one-minute.webm");
   const original = button(page, "Original");
-  await expect(original).toHaveAttribute("aria-disabled", "true");
+  // There is nothing to compare yet.
+  await expect(original).toHaveCount(0);
   const now = () =>
     page.locator("video").evaluate((video: HTMLVideoElement) => ({
       speed: video.playbackRate,

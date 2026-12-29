@@ -33,11 +33,11 @@ function End({ name, handle, loop, duration, onNudge }: EndProps) {
   );
 
   return (
-    <div className="flex min-w-0 flex-1 bg-panel">
+    <div className="flex min-w-0 flex-1 rounded-tile bg-panel">
       {nudge("earlier", "−")}
-      <div className="pointer-events-none relative z-1 flex min-w-0 flex-1 flex-col items-center justify-center font-display text-base leading-none [font-stretch:62%]">
+      <div className="pointer-events-none relative z-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.8125rem] leading-none [font-stretch:88%]">
         <span>{name}</span>
-        <span className="text-lg leading-none font-bold tabular-nums">{exactClock(loop[handle])}</span>
+        <span className="text-base leading-none font-bold short:text-[0.8125rem] tabular-nums">{exactClock(loop[handle])}</span>
       </div>
       {nudge("later", "+")}
     </div>

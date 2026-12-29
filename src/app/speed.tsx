@@ -32,7 +32,7 @@ export function QuickSpeeds({ speed, onChange, exactOpen, exactButton, onExact }
           type="button"
           aria-pressed={speed === quick}
           onClick={() => onChange(quick)}
-          className="tool shout text-2xl aria-pressed:bg-on aria-pressed:text-on-ink"
+          className="tool shout text-lg aria-pressed:bg-on aria-pressed:text-on-ink"
         >
           {quick}×
         </button>
@@ -70,7 +70,7 @@ export function ExactSpeed({ speed, onChange, onClose }: ExactSpeedProps) {
     <div
       role="group"
       aria-label="Exact speed"
-      className="absolute inset-0 z-2 flex items-stretch bg-page"
+      className="absolute inset-0 z-2 flex items-stretch gap-1.5 bg-page p-1.5"
       onKeyDown={(event) => event.key === "Escape" && onClose()}
     >
       <button
@@ -83,12 +83,12 @@ export function ExactSpeed({ speed, onChange, onClose }: ExactSpeedProps) {
         −
       </button>
       <div className="relative min-w-0 flex-1 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-focus">
-        <div className="absolute inset-x-5 top-1/2 h-1 bg-ink">
+        <div className="absolute inset-x-5 top-1/2 h-1 rounded-full bg-ink">
           {MARKS.map((mark) => (
             <span key={mark} className="absolute top-0 -ml-0.5 h-2 w-1 bg-ink" style={{ left: across(mark) }} />
           ))}
           <span
-            className="absolute -top-3 h-6 w-3.5 -translate-x-1/2 border-x-5 border-ink bg-action"
+            className="absolute -top-3 h-6 w-3.5 rounded-[5px] -translate-x-1/2 border-x-5 border-ink bg-action"
             style={{ left: across(speed) }}
           />
         </div>
@@ -119,7 +119,7 @@ export function ExactSpeed({ speed, onChange, onClose }: ExactSpeedProps) {
       >
         +
       </button>
-      <button type="button" onClick={onClose} className={`${button} w-16 bg-panel text-sm`}>
+      <button type="button" onClick={onClose} className={`${button} w-16 rounded-tile bg-panel text-sm`}>
         Done
       </button>
     </div>

@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter } from "next/font/google";
+import { TikTok_Sans } from "next/font/google";
 import "./globals.css";
 
-// Both are served by the app itself, so opening it asks nothing of Google.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+// Served by the app itself, so opening it asks nothing of Google.
+const tiktokSans = TikTok_Sans({ subsets: ["latin"], axes: ["opsz", "wdth"], variable: "--font-tiktok-sans" });
 
 export const metadata: Metadata = {
   title: "Dance practice",
@@ -22,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${archivo.variable}`}>
+    <html lang="en" className={tiktokSans.variable}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

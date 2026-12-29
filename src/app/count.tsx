@@ -19,7 +19,7 @@ export function Count({ className }: { className: string }) {
           className={`count-in h-full min-w-0 flex-1 ${look}`}
           style={{ animationDelay: `${beat * 0.4}s` }}
         >
-          <text x="23" y="70" textAnchor="middle" className="font-display text-[100px] font-black [font-stretch:62%]">
+          <text x="23" y="70" textAnchor="middle" className="text-[88px] font-black [font-stretch:75%]">
             {number}
           </text>
         </svg>

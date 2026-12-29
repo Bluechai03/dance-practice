@@ -67,7 +67,7 @@ export function Practice() {
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
         <div className="start-screen">
-          <h1 className="shout text-[min(46vw,20.5dvh)] beside:text-[min(32dvh,18vw)]">
+          <h1 className="shout text-[min(38vw,18dvh)] beside:text-[min(32dvh,16.5vw)]">
             Run it <br />
             back
           </h1>
@@ -79,7 +79,7 @@ export function Practice() {
             )}
             <Count className="-mb-12 min-h-0 flex-1 max-sm:-mx-2 short:-mb-8" />
             <div className="sheet relative flex shrink-0 flex-col pt-16! short:pt-11!">
-            <button type="button" onClick={pick} className="shout min-h-18 bg-action px-4 text-4xl text-action-ink">
+            <button type="button" onClick={pick} className="main-button">
               Choose a video
             </button>
             <p className="pt-3 text-quiet">
