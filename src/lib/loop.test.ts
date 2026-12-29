@@ -1,0 +1,41 @@
+import { describe, expect, test } from "vitest";
+import { moveHandle, nudgeHandle } from "./loop";
+
+// A 20 second video with a loop from 5 to 9 seconds, unless a test says otherwise.
+const DURATION = 20;
+const loop = { start: 5, end: 9 };
+
+describe("moving a handle", () => {
+  test("moves the handle to where it's dragged, and leaves the other one alone", () => {
+    expect(moveHandle(loop, "start", 6, DURATION)).toEqual({ start: 6, end: 9 });
+    expect(moveHandle(loop, "end", 12, DURATION)).toEqual({ start: 5, end: 12 });
+  });
+
+  test("stops at the start and the end of the video", () => {
+    expect(moveHandle(loop, "start", -3, DURATION)).toEqual({ start: 0, end: 9 });
+    expect(moveHandle(loop, "end", 25, DURATION)).toEqual({ start: 5, end: 20 });
+  });
+
+  test("stops 1 second from the other handle, so the two never cross", () => {
+    expect(moveHandle(loop, "start", 8.5, DURATION)).toEqual({ start: 8, end: 9 });
+    expect(moveHandle(loop, "start", 15, DURATION)).toEqual({ start: 8, end: 9 });
+    expect(moveHandle(loop, "end", 5.5, DURATION)).toEqual({ start: 5, end: 6 });
+    expect(moveHandle(loop, "end", 2, DURATION)).toEqual({ start: 5, end: 6 });
+  });
+});
+
+describe("nudging a handle", () => {
+  test("moves it by 0.1 seconds, earlier or later", () => {
+    expect(nudgeHandle(loop, "start", "later", DURATION).start).toBeCloseTo(5.1);
+    expect(nudgeHandle(loop, "start", "earlier", DURATION).start).toBeCloseTo(4.9);
+    expect(nudgeHandle(loop, "end", "later", DURATION).end).toBeCloseTo(9.1);
+    expect(nudgeHandle(loop, "end", "earlier", DURATION).end).toBeCloseTo(8.9);
+  });
+
+  test("stops at the same limits as dragging", () => {
+    expect(nudgeHandle({ start: 0, end: 9 }, "start", "earlier", DURATION)).toEqual({ start: 0, end: 9 });
+    expect(nudgeHandle({ start: 5, end: 20 }, "end", "later", DURATION)).toEqual({ start: 5, end: 20 });
+    expect(nudgeHandle({ start: 5, end: 6 }, "start", "later", DURATION)).toEqual({ start: 5, end: 6 });
+    expect(nudgeHandle({ start: 5, end: 6 }, "end", "earlier", DURATION)).toEqual({ start: 5, end: 6 });
+  });
+});

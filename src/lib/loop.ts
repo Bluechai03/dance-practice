@@ -1,0 +1,24 @@
+import { clamp } from "./clamp";
+
+// The rules behind looping. Nothing here knows about the browser or the video element: every function
+// takes plain numbers and gives back an answer, and the screen decides what to do with it.
+
+/** The part of the video that repeats. Both times are in seconds from the start of the video. */
+export type Loop = { start: number; end: number };
+
+export type Handle = "start" | "end";
+
+const SHORTEST_LOOP = 1;
+const NUDGE = 0.1;
+
+/** The loop after one handle is dragged to a moment. The handle stops at the first limit it meets. */
+export function moveHandle(loop: Loop, handle: Handle, to: number, duration: number): Loop {
+  if (handle === "start") return { ...loop, start: clamp(to, 0, loop.end - SHORTEST_LOOP) };
+  return { ...loop, end: clamp(to, loop.start + SHORTEST_LOOP, duration) };
+}
+
+/** The loop after one handle is moved a small step, with the same limits as dragging it. */
+export function nudgeHandle(loop: Loop, handle: Handle, direction: "earlier" | "later", duration: number): Loop {
+  const step = direction === "later" ? NUDGE : -NUDGE;
+  return moveHandle(loop, handle, loop[handle] + step, duration);
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { clamp } from "@/lib/clamp";
 import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
 
 // How wide a second is, in pixels. Chosen on a real iPhone with the test page.
@@ -13,8 +14,6 @@ const NARROWEST_PICTURE = 33;
 // Leaves the filmstrip where the dancer put it for a while before following the video again.
 const FOLLOW_AGAIN_AFTER = 2500;
 const SCROLL_STEP = 100;
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
