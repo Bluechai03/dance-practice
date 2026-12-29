@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
-import { jumpBackTo, newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
+import { createPlayback, type Playback } from "@/lib/playback";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
 import { ChangeVideoIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon } from "./icons";
@@ -12,13 +13,6 @@ import { Tool } from "./tool";
 // A dance from TikTok or Instagram is much taller than wide, so the controls go beside it. From about square,
 // a video is bigger with the controls under it.
 const WIDE = 0.85;
-
-// In milliseconds. After a jump, a phone can go on giving the old place for a moment. Jumping again because of
-// that would make the video stutter.
-const JUMP_SETTLES = 250;
-// A video that should be playing but stands still this long, this close to its end in seconds, has ended.
-const STANDS_STILL = 400;
-const NEAR_THE_END = 1;
 
 type PlayerProps = {
   videoUrl: string;
@@ -69,57 +63,24 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
   const [exactOpen, setExactOpen] = useState(false);
   const [controlsHidden, setControlsHidden] = useState(false);
 
-  useEffect(() => {
+  // Ready before the video can report anything.
+  const playback = useRef<Playback>(null);
+  useLayoutEffect(() => {
     const element = video.current;
     if (!element) return;
     // Keeps the song sounding like itself when it's slowed.
     element.preservesPitch = true;
-    element.playbackRate = speed;
-  }, [speed]);
+    playback.current = createPlayback(element);
+  }, []);
+  useLayoutEffect(() => playback.current?.setSpeed(speed), [speed]);
+  useLayoutEffect(() => playback.current?.setLoop(loop), [loop]);
 
-  // Some videos stop a little before the length they give, and the browser then doesn't count them as ended:
-  // an iPhone would play such a video from where it stopped, which is nowhere. So the player remembers it.
-  const stoppedAtEnd = useRef(false);
-  // Whether the place was changed while the video was paused.
-  const movedWhilePaused = useRef(false);
-  const jumpedAt = useRef(-Infinity);
-  const lastPlace = useRef({ time: -1, since: 0 });
-
-  const jumpBack = () => {
-    const element = video.current;
-    const to = element && loop && jumpBackTo(loop, element.currentTime, duration ?? Infinity);
-    if (!element || to === null) return;
-    element.currentTime = to;
-    jumpedAt.current = performance.now();
-  };
-
-  // Goes back to the loop's start, or stops, once the video has reached its end.
-  const finish = (element: HTMLVideoElement) => {
-    stoppedAtEnd.current = true;
-    // Dragging a loop's end to the end of a paused video also counts as ending, and that shouldn't start it.
-    if (loop && !movedWhilePaused.current) {
-      element.currentTime = loop.start;
-      jumpedAt.current = performance.now();
-      element.play().catch(() => {});
-    } else {
-      element.pause();
-    }
-  };
-
-  // Looks at the video itself before every new frame on the screen. Its events aren't enough: they come only
-  // about four times a second, which would play the loop's end late, and a phone can send them late or not at
-  // all, which would leave the button showing the wrong thing.
+  // The video's events aren't enough: they come only about four times a second, which would play the loop's end
+  // late, and a phone can send them late or not at all, which would leave the button showing the wrong thing.
   const watch = useEffectEvent((now: number) => {
-    const element = video.current;
-    if (!element) return;
-    onPlayingChange(!element.paused);
-    if (element.paused || element.seeking || element.currentTime !== lastPlace.current.time) {
-      lastPlace.current = { time: element.currentTime, since: now };
-    }
-    if (element.paused || element.seeking) return;
-    const nearTheEnd = element.currentTime > element.duration - NEAR_THE_END;
-    if (nearTheEnd && now - lastPlace.current.since > STANDS_STILL) finish(element);
-    else if (now - jumpedAt.current > JUMP_SETTLES) jumpBack();
+    if (!playback.current) return;
+    playback.current.look(now);
+    onPlayingChange(playback.current.isPlaying());
   });
   useEffect(() => {
     let frame = requestAnimationFrame(function look(now) {
@@ -127,6 +88,12 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
       frame = requestAnimationFrame(look);
     });
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const update = () => playback.current?.setAway(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
   const toggleLoop = () => {
@@ -149,20 +116,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
     setExactOpen(false);
     exactButton.current?.focus();
   };
-  const toggle = () => {
-    const element = video.current;
-    if (!element) return;
-    if (element.paused) {
-      movedWhilePaused.current = false;
-      if (stoppedAtEnd.current) element.currentTime = loop?.start ?? 0;
-      else jumpBack();
-      // A refused or interrupted start leaves the video paused, and the button still says Play. A
-      // file that can't be played is reported by the error event.
-      element.play().catch(() => {});
-    } else {
-      element.pause();
-    }
-  };
+  const toggle = () => playback.current?.toggle();
 
   return (
     <div
@@ -180,18 +134,14 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         preload="auto"
         className={`size-full min-h-0 min-w-0 object-contain [grid-area:video] ${mirrored ? "-scale-x-100" : ""}`}
         onClick={toggle}
-        onPlay={() => (movedWhilePaused.current = false)}
-        onSeeking={(event) => {
-          stoppedAtEnd.current = false;
-          if (event.currentTarget.paused) movedWhilePaused.current = true;
-        }}
+        onPlay={() => playback.current?.started()}
+        onSeeking={() => playback.current?.moved()}
         // A loop nearly always jumps back before this.
-        onEnded={(event) => finish(event.currentTarget)}
+        onEnded={() => playback.current?.ended(performance.now())}
         onLoadedMetadata={(event) => {
           // Some browsers play only the sound of a video they can't show.
           if (event.currentTarget.videoWidth === 0) onFail();
-          // iPhones show no picture before the first play unless the video is moved a little.
-          else event.currentTarget.currentTime = 0.001;
+          else playback.current?.opened();
           setShape(event.currentTarget.videoWidth / event.currentTarget.videoHeight || null);
           // A few files don't say how long they are. They still play, without a filmstrip.
           setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);

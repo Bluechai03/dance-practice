@@ -29,6 +29,7 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 - [Open a video](./open-a-video.md): the first screen, picking a video, and a file that can't be opened.
 - [Save guide](./save-guide.md): how to save a dance from TikTok or Instagram first.
 - [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
+- [Leave and come back](./leave-and-come-back.md): switching to another app and returning, and a video that froze meanwhile.
 - [Change video](./change-video.md): swapping to another video, also while one plays.
 - [Screen stays on](./screen-stays-on.md): the phone is kept awake only while the video plays.
 - [Controls beside the video](./controls.md): where the controls are, hiding them, and seeing the original.

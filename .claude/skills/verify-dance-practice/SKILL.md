@@ -52,6 +52,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `drag-marker <pixels>` | Drags the marker at the current place sideways. A minus sign goes left |
 | `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
 | `loop` | Prints where the loop starts and ends, or `null` when there is none |
+| `leave`, `come-back` | Puts the browser in the background and returns to it. `come-back frozen` returns to a video that says it plays but stands still, as on some iPhones |
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
 | `video` | Prints the state now, or `null` when no video is open |
@@ -83,7 +84,10 @@ A proof has to:
 - Include `network` whenever a video was opened, because "never uploaded" is a promise the app makes.
 - Look at the `.png` itself. A passing command says nothing about how the screen looks.
 
-The phone's wake lock is the only stand-in, because a headless browser has no screen to keep on. `screen-lock` proves that the app asks and lets go, not that a phone stays awake.
+There are two stand-ins:
+
+- The phone's wake lock, because a headless browser has no screen to keep on. `screen-lock` proves that the app asks and lets go, not that a phone stays awake.
+- `leave` and `come-back`, because Playwright's pages always count as visible. They prove how the app reacts, not what a real iPhone does to a video in the background.
 
 This is Chromium at iPhone size, not Safari. It can't prove iPhone sound, iPhone video formats, the Home Screen app or a real screen staying on. Say those are unchecked and need a real iPhone.
 

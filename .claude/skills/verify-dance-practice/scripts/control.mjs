@@ -33,6 +33,8 @@ const usage = `control.mjs <command>
   drag-marker <pixels>       drag the place marker sideways; a minus sign goes left
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
+  leave                      put the browser in the background
+  come-back [frozen]         return to it, with a video that no longer moves if "frozen"
   see <text>                 wait until the text is on the screen
   gone <text>                wait until the text is not on the screen
   wait-video <state>         wait for playing, paused, ended or start
@@ -225,7 +227,7 @@ async function keepRunning(run) {
     baseURL: `http://127.0.0.1:${run.port}`,
   });
   // A headless browser has no screen to keep on, so this stands in for the phone's wake lock and
-  // counts what the app asks for. It is the only stand-in.
+  // counts what the app asks for.
   await context.addInitScript(() => {
     window.verifyScreenLocks = 0;
     Object.defineProperty(navigator, "wakeLock", {
@@ -236,6 +238,21 @@ async function keepRunning(run) {
         },
       },
     });
+  });
+
+  // Playwright's pages always count as visible, so this stands in for the browser going to the background.
+  await context.addInitScript(() => {
+    let away = false;
+    let waiting = [];
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => frame((now) => void (away ? waiting.push(callback) : callback(now)));
+    Object.defineProperty(document, "visibilityState", { get: () => (away ? "hidden" : "visible") });
+    Object.defineProperty(document, "hidden", { get: () => away });
+    window.verifySetAway = (value) => {
+      away = value;
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+      if (!away) waiting.splice(0).forEach(window.requestAnimationFrame);
+    };
   });
 
   const page = await context.newPage();
@@ -361,6 +378,26 @@ async function keepRunning(run) {
     loop: async () => {
       const whole = page.getByRole("slider", { name: "Whole loop" });
       return (await whole.count()) ? whole.getAttribute("aria-valuetext") : null;
+    },
+    leave: async () => void (await page.evaluate(() => window.verifySetAway(true))),
+    "come-back": async (how) => {
+      if (how && how !== "frozen") throw new Error('Use come-back, or come-back frozen');
+      // Like some iPhones: the video says it plays, but stands still until it's opened again.
+      if (how) {
+        await video.evaluate((element) => {
+          const { pause, load } = HTMLMediaElement.prototype;
+          pause.call(element);
+          let paused = true;
+          Object.defineProperty(element, "paused", { configurable: true, get: () => paused });
+          element.play = async () => void (paused = false);
+          element.pause = () => void (paused = true);
+          element.load = () => {
+            for (const name of ["paused", "play", "pause", "load"]) Reflect.deleteProperty(element, name);
+            load.call(element);
+          };
+        });
+      }
+      await page.evaluate(() => window.verifySetAway(false));
     },
     see: async (text) => void (await page.getByText(text, { exact: true }).waitFor()),
     gone: async (text) => void (await page.getByText(text, { exact: true }).waitFor({ state: "hidden" })),
