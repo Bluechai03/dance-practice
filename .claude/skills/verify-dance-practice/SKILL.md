@@ -47,6 +47,8 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `tap-video` | Taps the picture |
 | `tap-filmstrip <percent>` | Taps the filmstrip, this far across the part that shows |
 | `filmstrip` | Prints its width, whether it scrolls, how many pictures it has, and the place |
+| `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
+| `loop` | Prints where the loop starts and ends, or `null` when there is none |
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
 | `video` | Prints the state now, or `null` when no video is open |

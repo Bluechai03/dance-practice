@@ -9,11 +9,20 @@ export type Loop = { start: number; end: number };
 export type Handle = "start" | "end";
 
 const NUDGE = 0.1;
+const NEW_LOOP = 4;
 // Computers can't store most decimals exactly: 8.7 - 7.7 comes out as 0.9999999999999991, not 1.
 const ROUNDING = 0.001;
 
 // 1 second, or the whole video when it's shorter than that.
 const shortestLoop = (duration: number) => Math.min(1, duration);
+
+/**
+ * A new loop, a few seconds long, that starts at a moment, to the nearest tenth of a second. Near the end of
+ * the video it starts earlier, to fit.
+ */
+export function newLoop(at: number, duration: number): Loop {
+  return moveLoop({ start: 0, end: Math.min(NEW_LOOP, duration) }, Math.round(at * 10) / 10, duration);
+}
 
 /** The loop after one handle is dragged to a moment. The handle stops at the first limit it meets. */
 export function moveHandle(loop: Loop, handle: Handle, to: number, duration: number): Loop {
