@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { opensAsVideo } from "@/lib/opens-as-video";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { Count } from "./count";
 import { Player } from "./player";
 import { SaveGuide } from "./save-guide";
 
+// How long the message stays on an open video, in milliseconds.
+const MESSAGE_STAYS = 6000;
+
 // The practice screen: pick a video from the phone, then play it. The video is read straight from the
 // phone and never uploaded.
 export function Practice() {
   const picker = useRef<HTMLInputElement>(null);
+  const lastPicked = useRef<string>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -22,11 +27,27 @@ export function Practice() {
     return () => URL.revokeObjectURL(videoUrl);
   }, [videoUrl]);
 
-  const openVideo = (file: File) => {
+  useEffect(() => {
+    if (!failed || !videoUrl) return;
+    const timer = setTimeout(() => setFailed(false), MESSAGE_STAYS);
+    return () => clearTimeout(timer);
+  }, [failed, videoUrl]);
+
+  const openVideo = async (file: File) => {
     setFailed(false);
+    const picked = URL.createObjectURL(file);
+    lastPicked.current = picked;
+    // An open video, and what was set for it, goes away only for one that can be shown.
+    const opens = !videoUrl || (await opensAsVideo(picked));
+    const stillWanted = lastPicked.current === picked;
+    if (!opens || !stillWanted) {
+      URL.revokeObjectURL(picked);
+      if (stillWanted) setFailed(true);
+      return;
+    }
     setPlaying(false);
     setGuideOpen(false);
-    setVideoUrl(URL.createObjectURL(file));
+    setVideoUrl(picked);
   };
 
   const giveUp = () => {
@@ -48,7 +69,7 @@ export function Practice() {
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) openVideo(file);
+          if (file) void openVideo(file);
           // Lets the same file be picked again after a failure.
           event.target.value = "";
         }}
@@ -59,6 +80,7 @@ export function Practice() {
           key={videoUrl}
           videoUrl={videoUrl}
           playing={playing}
+          pickFailed={failed}
           onPlayingChange={setPlaying}
           onFail={giveUp}
           onPickAnother={pick}

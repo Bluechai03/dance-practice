@@ -17,15 +17,17 @@ const WIDE = 0.85;
 type PlayerProps = {
   videoUrl: string;
   playing: boolean;
+  // Another video was picked and can't be opened, so this one stays.
+  pickFailed: boolean;
   onPlayingChange: (playing: boolean) => void;
   onFail: () => void;
   onPickAnother: () => void;
 };
 
 // Shows one video in full, inside the page, and plays it: play and pause, a filmstrip to
-// find a moment, a loop to repeat a move, mirror, and speed. Nothing covers the video. Where the controls
+// find a moment, a loop to repeat a move, mirror, and speed. Only a short message ever covers the video. Where the controls
 // go is decided by the `practice` grid in globals.css.
-export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
+export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
   const [chosenMirrored, setChosenMirrored] = useState(false);
@@ -167,6 +169,14 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           onClick={() => setControlsHidden(!controlsHidden)}
         />
       </div>
+      {pickFailed && (
+        <p
+          role="alert"
+          className="pointer-events-none z-1 m-3 self-end justify-self-center rounded-tile bg-page/90 px-4 py-3 text-center font-semibold [grid-area:video]"
+        >
+          That video can’t be opened. <span className="inline-block">Try another one.</span>
+        </p>
+      )}
       <div className="tools">
         <div className="tool-group flex-3 block-tools:flex-none">
           <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
