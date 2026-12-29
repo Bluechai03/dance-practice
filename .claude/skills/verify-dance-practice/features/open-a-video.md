@@ -14,6 +14,7 @@ A dancer picks a video saved on the phone, and it opens inside the page with the
 
 - Choose `Choose a video` on the first screen.
 - After a failure, choose the same button under the message.
+- In the save guide, choose the same button under the steps. See [Save guide](./save-guide.md).
 - With a video open, `Change video` opens the picker too. See [Change video](./change-video.md).
 
 ## Driving it with control.mjs
@@ -22,7 +23,7 @@ Preconditions:
 
 - `$C open` has just run.
 
-- **First screen.** Look at the page. Run `$C see "Use one saved on your phone. It’s never uploaded."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Learn a dance, one move at a time` and the button `Choose a video`.
+- **First screen.** Look at the page. Run `$C see "Use one saved on your phone. It’s never uploaded."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Learn a dance, one move at a time` and the buttons `Choose a video` and `Save one from TikTok or Instagram`.
 - **Pick.** Choose a video. Run `$C pick "Choose a video" e2e/samples/vertical.webm` and `$C wait-video start`. The size is `180x320` and `fit` is `contain`.
 - **Whole picture, upright.** Run `$C shot open-a-video/vertical`. The picture shows the full video with the `Play` and `Change video` buttons below it, all on the screen.
 - **Whole picture, sideways.** Run `$C open`, `$C pick "Choose a video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start` and `$C shot open-a-video/horizontal`. The size is `320x180` and the full width shows.
