@@ -30,6 +30,7 @@ const usage = `control.mjs <command>
   slide-speed <speed>        drag the fader in the open "Exact speed" panel to a speed from 0.25 to 1
   layout                     print how much of the screen the picture has, and which buttons lie over it
   filmstrip                  print how the filmstrip looks now
+  drag-marker <pixels>       drag the place marker sideways; a minus sign goes left
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
   see <text>                 wait until the text is on the screen
@@ -338,6 +339,14 @@ async function keepRunning(run) {
       }))),
       place: await page.getByRole("slider", { name: "Place in the video" }).getAttribute("aria-valuetext"),
     }),
+    "drag-marker": async (pixels) => {
+      const { x, y, width, height } = await page.getByTestId("place-marker").boundingBox();
+      const from = x + width / 2;
+      await page.mouse.move(from, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from + Number(pixels), y + height / 2, { steps: 10 });
+      await page.mouse.up();
+    },
     "drag-loop": async (part, pixels) => {
       const names = { start: "Loop start", end: "Loop end", whole: "Whole loop" };
       if (!names[part]) throw new Error(`Use one of: ${Object.keys(names).join(", ")}`);
