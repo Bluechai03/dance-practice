@@ -36,8 +36,11 @@ const holdAndDrag = async (page: Page, name: Parameters<typeof handle>[1], by: n
   }
   return () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 };
-const drag = async (page: Page, ...how: [Parameters<typeof handle>[1], number]) =>
-  (await holdAndDrag(page, ...how))();
+const drag = async (page: Page, ...how: [Parameters<typeof handle>[1], number]) => {
+  await (await holdAndDrag(page, ...how))();
+  // The loop is drawn a moment after the finger's last move.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+};
 
 const zoomIn = (page: Page) => button(page, "Zoom in").click();
 

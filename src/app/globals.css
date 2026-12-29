@@ -24,12 +24,11 @@
 /* A small phone, or any phone on its side. */
 @custom-variant short (@media (max-height: 620px));
 
-/* A pane of dark glass. It's dark enough to read white text on, whatever is behind it. */
+/* A pane of dark glass. It's dark enough to read white text on, whatever is behind it. It doesn't blur, because
+   the glow behind the controls is blurred already, and blurring twice is slow on a phone. */
 @utility glass {
   border: 1px solid rgb(255 255 255 / 0.25);
   background: linear-gradient(rgb(255 255 255 / 0.1), transparent 6rem) rgb(22 22 22 / 0.6);
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
-  backdrop-filter: blur(12px) saturate(1.5);
 
   @media (prefers-reduced-transparency: reduce) {
     background: var(--color-page);
@@ -40,6 +39,8 @@
    controls under a video. */
 @utility sheet {
   @apply glass;
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
   padding: --spacing(4);
 
   @media (width < 40rem) and (orientation: portrait) {

@@ -62,7 +62,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
               type="button"
               aria-pressed={name === chosen}
               onClick={() => setChosen(name)}
-              className="control flex-1 text-lg aria-pressed:bg-on aria-pressed:text-on-ink"
+              className="control flex-1 text-lg short:min-h-11 aria-pressed:bg-on aria-pressed:text-on-ink"
             >
               {name}
             </button>
@@ -73,7 +73,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
         <div className="grid">
           {apps.map((app) => (
             <div key={app.name} className={`[grid-area:1/1] ${app.name === chosen ? "" : "invisible"}`}>
-              <ol className="flex flex-col gap-3 text-xl short:gap-1 short:text-lg">
+              <ol className="flex flex-col gap-3 text-xl short:gap-0 short:text-lg">
                 <Step number={1}>
                   {app.open}{" "}
                   <span className="whitespace-nowrap">
@@ -85,7 +85,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
                 </Step>
                 <Step number={3}>Come back and choose it</Step>
               </ol>
-              <p className="mt-3 text-quiet">{app.help}</p>
+              <p className="mt-3 text-quiet short:mt-1">{app.help}</p>
             </div>
           ))}
         </div>

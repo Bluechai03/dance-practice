@@ -36,11 +36,12 @@ export function Glow({ video, mirrored }: GlowProps) {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-1 overflow-hidden">
+      {/* Blurred small and then enlarged, which is far less work than blurring the whole screen. */}
       <canvas
         ref={canvas}
         width={18}
         height={32}
-        className={`size-full scale-125 blur-2xl brightness-75 saturate-150 ${mirrored ? "-scale-x-125" : ""}`}
+        className={`absolute top-1/2 left-1/2 h-1/8 w-1/8 -translate-1/2 scale-y-1000 blur-[5px] brightness-75 saturate-150 ${mirrored ? "-scale-x-1000" : "scale-x-1000"}`}
       />
     </div>
   );
