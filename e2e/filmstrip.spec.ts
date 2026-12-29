@@ -333,3 +333,108 @@ test("a picture isn't taken while the browser still shows the one before it", as
 
   await expect.poll(() => worst(page, 60), { timeout: 12_000 }).toBeLessThan(0.2);
 });
+
+// One finger that goes down this far from the marker, moves sideways, and is lifted by the returned function.
+const holdAndDrag = async (page: Page, by: number, fromMarker = 0) => {
+  const marker = (await page.getByTestId("place-marker").boundingBox())!;
+  const from = { x: marker.x + marker.width / 2 + fromMarker, y: marker.y + marker.height / 2 };
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+  for (let move = 1; move <= 10; move += 1) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: from.x + (by * move) / 10, y: from.y }],
+    });
+  }
+  return () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+const scrollLeft = (page: Page) => scroller(page).evaluate((element) => element.scrollLeft);
+
+// At first, a second of one-minute.webm is 16 pixels wide.
+test("dragging the marker moves the video with the finger, and leaves it there", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await expect(strip(page)).toBeVisible();
+
+  // Not exactly on the line, as a finger never is. The marker shouldn't jump to the finger.
+  const letGo = await holdAndDrag(page, 160, 15);
+  await expect.poll(() => placeInVideo(page)).toBeCloseTo(10, 0);
+  await expect.poll(() => markerMoment(page, 60)).toBeCloseTo(10, 0);
+  await letGo();
+
+  await page.waitForTimeout(200);
+  expect(Math.abs((await placeInVideo(page)) - 10)).toBeLessThan(0.3);
+  expect(await isPlaying(page)).toBe(false);
+  expect(await scrollLeft(page)).toBe(0);
+  await expect(strip(page)).toHaveAttribute("aria-valuetext", "0:10 of 1:00");
+});
+
+test("dragging the marker pauses a playing video, which plays on from the new place", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+
+  const letGo = await holdAndDrag(page, 160);
+  await expect.poll(() => isPlaying(page)).toBe(false);
+  await letGo();
+
+  await expect.poll(() => isPlaying(page)).toBe(true);
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(10.5);
+  expect(await placeInVideo(page)).toBeLessThan(20);
+});
+
+test("holding the marker near the side scrolls the filmstrip, up to the end of the video", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.1);
+  const view = (await scroller(page).boundingBox())!;
+  const marker = (await page.getByTestId("place-marker").boundingBox())!;
+
+  const letGo = await holdAndDrag(page, view.x + view.width - 2 - marker.x);
+  await expect.poll(() => placeInVideo(page), { timeout: 10_000 }).toBeGreaterThan(59.9);
+  await letGo();
+
+  // It stays at the end instead of starting over.
+  await page.waitForTimeout(300);
+  expect(await placeInVideo(page)).toBeGreaterThan(59.9);
+  expect(await isPlaying(page)).toBe(false);
+});
+
+test("dragging away from the marker still scrolls the filmstrip", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await expect.poll(() => isScrollable(page)).toBe(true);
+
+  await (await holdAndDrag(page, -150, 200))();
+
+  await expect.poll(() => scrollLeft(page)).toBeGreaterThan(80);
+  expect(await placeInVideo(page)).toBeLessThan(0.1);
+});
+
+test("a second finger stops the marker's drag", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await expect(strip(page)).toBeVisible();
+  await holdAndDrag(page, 100);
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(5);
+
+  await pinch(page, 60, 120);
+
+  const place = await placeInVideo(page);
+  expect(place).toBeLessThan(7.5);
+  await page.waitForTimeout(200);
+  expect(await placeInVideo(page)).toBe(place);
+});
+
+test("with a loop, the marker can be dragged while paused and the loop stays where it is", async ({ page }) => {
+  await pickVideo(page, sample("one-minute.webm"));
+  await page.getByRole("button", { name: "Loop", exact: true }).click();
+  const loop = page.getByRole("slider", { name: "Whole loop" });
+  const before = (await loop.getAttribute("aria-valuetext"))!;
+  const { x, y, width, height } = (await loop.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect.poll(() => placeInVideo(page)).toBeCloseTo(2, 0);
+  await expect.poll(() => markerMoment(page, 60)).toBeCloseTo(2, 0);
+
+  await (await holdAndDrag(page, 80))();
+
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(6);
+  expect(await loop.getAttribute("aria-valuetext")).toBe(before);
+});

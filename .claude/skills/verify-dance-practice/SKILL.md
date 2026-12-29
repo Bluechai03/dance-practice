@@ -49,6 +49,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `slide-speed <speed>` | Drags the fader in the `Exact speed` panel, which has to be open, to this speed |
 | `layout` | Prints how much of the screen the picture has, which buttons lie over it, and which are under 44 pixels |
 | `filmstrip` | Prints its width, whether it scrolls, how many pictures it has, and the place |
+| `drag-marker <pixels>` | Drags the marker at the current place sideways. A minus sign goes left |
 | `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
 | `loop` | Prints where the loop starts and ends, or `null` when there is none |
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |

@@ -7,6 +7,7 @@ import type { Loop } from "@/lib/loop";
 import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
 import { ZoomIcon } from "./icons";
 import { LoopBox } from "./loop-box";
+import { useStripDrag } from "./use-strip-drag";
 
 // How wide a second is, in pixels. Chosen on a real iPhone with the test page.
 const STARTING_ZOOM = 16;
@@ -26,6 +27,9 @@ const LIVE_EVERY = 50;
 const KEEP_DRAWING_FOR = 600;
 // Room before the first picture and after the last one, so a loop's handles fit there too. In pixels.
 const ROOM = 28;
+// How far from the marker a finger can grab it, in pixels. Less with a loop, to leave some of the loop to drag.
+const GRAB = 22;
+const GRAB_WITH_LOOP = 14;
 
 type FilmstripProps = {
   video: RefObject<HTMLVideoElement | null>;
@@ -38,12 +42,16 @@ type FilmstripProps = {
   children?: ReactNode;
 };
 
-// The video as a row of small pictures. Tap to jump to a moment, pinch or use the buttons to zoom.
+// The video as a row of small pictures. Drag the marker or tap to go to a moment, drag anywhere else to scroll,
+// and pinch or use the buttons to zoom.
 // The loop box lies on top of the pictures. A picture stands for a second or more, and a dancer moves a lot in
 // that time, so the one under the marker shows the video itself, live.
 export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const markerGrab = useRef<HTMLDivElement>(null);
+  // Where the finger has the marker, or null when it isn't being dragged. The video can be a little behind.
+  const held = useRef<number | null>(null);
   const live = useRef<HTMLCanvasElement>(null);
   const liveDrawn = useRef({ time: -1, movedAt: 0, at: -Infinity });
   const maker = useRef<PictureMaker | null>(null);
@@ -119,7 +127,13 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
   const drawMarker = useEffectEvent(() => {
     const element = video.current;
     if (!element || !marker.current) return;
-    marker.current.style.transform = `translateX(${xOf(element.currentTime)}px)`;
+    const transform = `translateX(${xOf(held.current ?? element.currentTime)}px)`;
+    marker.current.style.transform = transform;
+    if (markerGrab.current) {
+      markerGrab.current.style.transform = transform;
+      // While a loop plays, the marker keeps passing under the finger, so there a drag always moves the loop.
+      markerGrab.current.style.pointerEvents = loop && !element.paused ? "none" : "auto";
+    }
     if (!element.paused && performance.now() - lastTouched.current > FOLLOW_AGAIN_AFTER) reveal(element.currentTime);
   });
 
@@ -225,6 +239,21 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
     setPlace(element.currentTime);
   };
 
+  const { handlers: markerHandlers, justDragged } = useStripDrag<"marker">({
+    video,
+    scroller,
+    momentAt,
+    onStart: () => (held.current = video.current?.currentTime ?? 0),
+    onMove: (_, to) => (held.current = clamp(to, 0, duration)),
+    onEnd: () => {
+      const chosen = held.current ?? 0;
+      held.current = null;
+      setPlace(chosen);
+      return chosen;
+    },
+  });
+  const grab = loop ? GRAB_WITH_LOOP : GRAB;
+
   const onKeyDown = (event: KeyboardEvent) => {
     const now = video.current?.currentTime ?? 0;
     const target = {
@@ -253,7 +282,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
           onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
         >
           <div
-            className="relative h-full overflow-hidden"
+            className="relative isolate h-full overflow-hidden"
             style={{ width: width ? duration * zoom + 2 * ROOM : "100%" }}
             onClick={(event) => jumpTo(momentAt(event.clientX - event.currentTarget.getBoundingClientRect().left))}
           >
@@ -306,10 +335,21 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
               />
             )}
             <div
+              ref={markerGrab}
+              data-testid="marker-grab"
+              className="absolute inset-y-0 z-1 cursor-ew-resize touch-none [-webkit-touch-callout:none]"
+              style={{ left: -grab, width: 2 * grab }}
+              {...markerHandlers("marker")}
+              // A tap here still jumps to that moment. The end of a drag isn't a tap.
+              onClick={(event) => justDragged.current && event.stopPropagation()}
+            />
+            <div
               ref={marker}
               data-testid="place-marker"
-              className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-action shadow-[0_0_0_1px_var(--color-page)]"
-            />
+              className="pointer-events-none absolute inset-y-0 -left-0.5 z-2 w-1 bg-action shadow-[0_0_0_1px_var(--color-page)]"
+            >
+              <div className="absolute top-0 -left-1.5 h-3.5 w-4 rounded-b-[5px] bg-action" />
+            </div>
           </div>
         </div>
         {children}
