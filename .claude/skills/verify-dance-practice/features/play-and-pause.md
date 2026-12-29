@@ -31,3 +31,4 @@ Preconditions:
 
 - The samples last about 4 seconds. If you pause between commands, the video may end first, and `click "Pause"` then fails because the button says `Play`. Start again from the preconditions.
 - Sound can't be proven here. It needs a real iPhone.
+- The button follows the video itself, not its events, because a phone may send those late or not at all. The browser tests imitate lost events and a video that freezes at its end.
