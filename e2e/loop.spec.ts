@@ -317,3 +317,71 @@ for (const short of [0.03, 0.4]) {
     await expect(button(page, "Play")).toBeVisible();
   });
 }
+
+test("the button and the loop follow the video even when its play and pause events never arrive", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const event of ["play", "playing", "pause", "ended"]) {
+      window.addEventListener(event, (lost) => lost.stopImmediatePropagation(), true);
+    }
+  });
+  await open(page, "vertical.webm");
+  await button(page, "Loop").click();
+  await drag(page, "Loop end", -400);
+  await watchJumps(page);
+
+  await button(page, "Play").click();
+  await expect(button(page, "Pause")).toBeVisible();
+  await expect.poll(async () => (await jumps(page)).length, { timeout: 8_000 }).toBeGreaterThan(1);
+
+  await button(page, "Pause").click();
+  await expect(button(page, "Play")).toBeVisible();
+  expect(await isPlaying(page)).toBe(false);
+});
+
+// The video stands still at its end but still says it's playing, and no event arrives.
+const freezeAtEnd = (page: Page) =>
+  page.addInitScript(() => {
+    const media = HTMLMediaElement.prototype;
+    const ended = Object.getOwnPropertyDescriptor(media, "ended")!;
+    const paused = Object.getOwnPropertyDescriptor(media, "paused")!;
+    const time = Object.getOwnPropertyDescriptor(media, "currentTime")!;
+    const pause = media.pause;
+    const stopped = new WeakSet<HTMLMediaElement>();
+    const frozen = (video: HTMLMediaElement) => ended.get!.call(video) && !stopped.has(video);
+    Object.defineProperty(media, "ended", { get: () => false });
+    Object.defineProperty(media, "paused", {
+      get() {
+        return frozen(this) ? false : paused.get!.call(this);
+      },
+    });
+    Object.defineProperty(media, "currentTime", {
+      get() {
+        return Math.min(time.get!.call(this), this.duration - 0.3 || Infinity);
+      },
+      set(value) {
+        time.set!.call(this, value);
+      },
+    });
+    media.pause = function () {
+      stopped.add(this);
+      pause.call(this);
+    };
+    for (const event of ["pause", "ended"]) {
+      window.addEventListener(event, (lost) => lost.stopImmediatePropagation(), true);
+    }
+  });
+
+test("a video that freezes at its end goes back to the loop, or shows Play and starts again", async ({ page }) => {
+  await freezeAtEnd(page);
+  await open(page, "vertical.webm");
+  await button(page, "Loop").click();
+  await watchJumps(page);
+  await button(page, "Play").click();
+  await expect.poll(async () => (await jumps(page)).length, { timeout: 8_000 }).toBeGreaterThan(0);
+
+  await button(page, "Loop").click();
+  await expect(button(page, "Play")).toBeVisible({ timeout: 8_000 });
+  await button(page, "Play").click();
+  await expect(button(page, "Pause")).toBeVisible();
+  await expect.poll(() => placeInVideo(page)).toBeLessThan(2);
+});
