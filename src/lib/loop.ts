@@ -9,7 +9,7 @@ export type Loop = { start: number; end: number };
 export type Handle = "start" | "end";
 
 const NUDGE = 0.1;
-// Computers can't store most decimals exactly, so 1 second can come out as 0.9999999999999998.
+// Computers can't store most decimals exactly: 8.7 - 7.7 comes out as 0.9999999999999991, not 1.
 const ROUNDING = 0.001;
 
 // 1 second, or the whole video when it's shorter than that.
