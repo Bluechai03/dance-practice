@@ -46,7 +46,8 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `click "<button>"` | Taps a button by its exact name |
 | `tap-video` | Taps the picture |
 | `tap-filmstrip <percent>` | Taps the filmstrip, this far across the part that shows |
-| `slide-speed <speed>` | Drags the fader along the speed line, from where it is to this speed |
+| `slide-speed <speed>` | Drags the fader in the `Exact speed` panel, which has to be open, to this speed |
+| `layout` | Prints how much of the screen the picture has, which buttons lie over it, and which are under 44 pixels |
 | `filmstrip` | Prints its width, whether it scrolls, how many pictures it has, and the place |
 | `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
 | `loop` | Prints where the loop starts and ends, or `null` when there is none |

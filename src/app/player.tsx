@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { jumpBackTo, newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
-import { LoopControls } from "./loop-controls";
-import { Speed } from "./speed";
+import { ChangeVideoIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon } from "./icons";
+import { LoopEnds } from "./loop-ends";
+import { ExactSpeed, QuickSpeeds } from "./speed";
+import { Tool } from "./tool";
+
+// A dance from TikTok or Instagram is much taller than wide, so the controls go beside it. From about square,
+// a video is bigger with the controls under it.
+const WIDE = 0.85;
 
 type PlayerProps = {
   videoUrl: string;
@@ -16,16 +23,46 @@ type PlayerProps = {
 };
 
 // Shows one video in full, inside the page, and plays it: play and pause, a filmstrip to
-// find a moment, a loop to repeat a move, mirror, and speed.
+// find a moment, a loop to repeat a move, mirror, and speed. Nothing covers the video. Where the controls
+// go is decided by the `practice` grid in globals.css.
 export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
-  const [mirrored, setMirrored] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
+  const [chosenMirrored, setChosenMirrored] = useState(false);
+  const [chosenSpeed, setChosenSpeed] = useState(1);
+  // Null while the whole video plays.
+  const [chosenLoop, setChosenLoop] = useState<Loop | null>(null);
+  const [original, setOriginal] = useState(false);
+  const changed = chosenMirrored || chosenSpeed !== 1 || chosenLoop !== null;
+
+  // What the video does now.
+  const mirrored = chosenMirrored && !original;
+  const speed = original ? 1 : chosenSpeed;
+  const loop = original ? null : chosenLoop;
+
+  // Using a control means the dancer wants their own settings again.
+  const setMirrored = (value: boolean) => {
+    setChosenMirrored(value);
+    setOriginal(false);
+  };
+  const setSpeed = (value: number) => {
+    setChosenSpeed(value);
+    setOriginal(false);
+  };
+  const setLoop = (value: Loop | null) => {
+    setChosenLoop(value);
+    setOriginal(false);
+  };
+
   // Null until the video says, so the filmstrip's space can be kept for it.
   const [duration, setDuration] = useState<number | null>(null);
 
-  // Null while the whole video plays.
-  const [loop, setLoop] = useState<Loop | null>(null);
+  // Width divided by height. Null until the video says.
+  const [shape, setShape] = useState<number | null>(null);
+  const exactButton = useRef<HTMLButtonElement>(null);
+  const [exactOpen, setExactOpen] = useState(false);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const [controlsHidden, setControlsHidden] = useState(false);
 
   useEffect(() => {
     const element = video.current;
@@ -55,7 +92,11 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
-  const toggleLoop = () => setLoop(loop ? null : newLoop(video.current?.currentTime ?? 0, duration ?? 0));
+  const toggleLoop = () => {
+    // In the original, this brings back the loop that was there.
+    if (loop) setLoop(null);
+    else setLoop(chosenLoop ?? newLoop(video.current?.currentTime ?? 0, duration ?? 0));
+  };
 
   const nudge = (handle: Handle, direction: "earlier" | "later") => {
     const element = video.current;
@@ -64,6 +105,17 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
     setLoop(nudged);
     // Shows the moment that was chosen, unless that would interrupt the dancing.
     if (element.paused) element.currentTime = nudged[handle];
+  };
+
+  // Closing something puts a keyboard user back on the button that opened it.
+  const closeExact = () => {
+    setExactOpen(false);
+    exactButton.current?.focus();
+  };
+  const showControls = () => {
+    // The button can only take the focus once it shows again.
+    flushSync(() => setControlsHidden(false));
+    hideButton.current?.focus();
   };
 
   const toggle = () => {
@@ -80,14 +132,20 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
   };
 
   return (
-    <>
+    <div
+      className="practice"
+      data-shape={shape === null ? "unknown" : shape > WIDE ? "wide" : "tall"}
+      data-controls={controlsHidden ? "hidden" : "shown"}
+      onKeyDown={(event) => event.key === "Escape" && controlsHidden && showControls()}
+      style={shape === null ? undefined : ({ "--shape": shape } as CSSProperties)}
+    >
       <Glow video={video} mirrored={mirrored} />
       <video
         ref={video}
         src={videoUrl}
         playsInline
         preload="auto"
-        className={`min-h-0 w-full min-w-0 flex-1 object-contain mt-[env(safe-area-inset-top)] beside:mt-0 beside:ml-[env(safe-area-inset-left)] ${mirrored ? "-scale-x-100" : ""}`}
+        className={`size-full min-h-0 min-w-0 object-contain [grid-area:video] ${mirrored ? "-scale-x-100" : ""}`}
         onClick={toggle}
         onPlay={() => onPlayingChange(true)}
         onPause={(event) => {
@@ -105,15 +163,65 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           if (event.currentTarget.videoWidth === 0) onFail();
           // iPhones show no picture before the first play unless the video is moved a little.
           else event.currentTarget.currentTime = 0.001;
+          setShape(event.currentTarget.videoWidth / event.currentTarget.videoHeight || null);
           // A few files don't say how long they are. They still play, without a filmstrip.
           setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
         }}
         onError={onFail}
       />
-      <div className="glass flex flex-col gap-1 border-x-0 border-b-0 pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:border-t-0 beside:border-l beside:pl-2 lg:w-md">
-        {duration === null && <div className="h-35" />}
-        {!!duration && (
-          <>
+      <div className="tools">
+        <div className="tool-group flex-5 block-tools:flex-none">
+          <Tool
+            ref={hideButton}
+            icon={<FullViewIcon />}
+            label="Hide"
+            aria-label="Hide controls"
+            title="Hide the controls and fill the screen"
+            onClick={() => setControlsHidden(true)}
+          />
+          <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
+          <Tool
+            icon={<OriginalIcon />}
+            label="Original"
+            title="Switch between your settings and the original video"
+            aria-pressed={original && changed}
+            aria-disabled={!changed}
+            onClick={() => changed && setOriginal(!original)}
+            className="aria-disabled:text-ink/40 aria-pressed:bg-on aria-pressed:text-on-ink"
+          />
+          <Tool
+            icon={<MirrorIcon />}
+            label="Mirror"
+            aria-pressed={mirrored}
+            onClick={() => setMirrored(!mirrored)}
+            className="aria-pressed:bg-on aria-pressed:text-on-ink"
+          />
+          <Tool
+            icon={<LoopIcon />}
+            label="Loop"
+            title="Repeat one move"
+            aria-pressed={loop !== null}
+            onClick={toggleLoop}
+            className="aria-pressed:bg-loop aria-pressed:text-on-ink"
+          />
+        </div>
+        <QuickSpeeds
+          speed={speed}
+          onChange={setSpeed}
+          exactOpen={exactOpen}
+          exactButton={exactButton}
+          onExact={() => (exactOpen ? closeExact() : setExactOpen(true))}
+        />
+        <Tool
+          icon={playing ? <PauseIcon /> : <PlayIcon />}
+          label={playing ? "Pause" : "Play"}
+          onClick={toggle}
+          className="bg-action text-action-ink"
+        />
+      </div>
+      <div className="dock">
+        <div inert={exactOpen} className="h-full">
+          {!!duration && (
             <Filmstrip
               video={video}
               videoUrl={videoUrl}
@@ -121,36 +229,25 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
               mirrored={mirrored}
               loop={loop}
               onLoopChange={setLoop}
-            />
-            <LoopControls loop={loop} duration={duration} onToggle={toggleLoop} onNudge={nudge} />
-          </>
-        )}
-        <Speed speed={speed} onChange={setSpeed} />
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={toggle}
-            className="shout flex min-h-14 flex-1 items-center justify-center gap-2 bg-action text-4xl text-action-ink"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 fill-current">
-              <path d={playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"} />
-            </svg>
-            {/* As wide as the longer word, so the icon stays in place. */}
-            <span className="w-[2.35em] text-left">{playing ? "Pause" : "Play"}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={mirrored}
-            onClick={() => setMirrored(!mirrored)}
-            className="control w-16 text-sm aria-pressed:bg-on aria-pressed:text-on-ink"
-          >
-            Mirror
-          </button>
-          <button type="button" onClick={onPickAnother} className="control w-16 bg-transparent text-sm leading-tight text-quiet">
-            Change video
-          </button>
+            >
+              {loop && <LoopEnds loop={loop} duration={duration} onNudge={nudge} />}
+            </Filmstrip>
+          )}
         </div>
+        {exactOpen && <ExactSpeed speed={speed} onChange={setSpeed} onClose={closeExact} />}
       </div>
-    </>
+      {controlsHidden && (
+        <button
+          type="button"
+          autoFocus
+          aria-label="Show controls"
+          title="Show controls"
+          onClick={showControls}
+          className="pane fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] grid size-12 place-items-center -outline-offset-3"
+        >
+          <FullViewIcon leave />
+        </button>
+      )}
+    </div>
   );
 }

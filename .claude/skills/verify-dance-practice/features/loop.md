@@ -11,8 +11,8 @@ A dancer turns on a loop, drags it around one move, and that move repeats until 
 
 ## How to get to it (user POV)
 
-- Open a video and choose `Loop`, under the filmstrip.
-- Drag the yellow handles or the box between them. The buttons beside `Loop` make small changes.
+- Open a video and choose `Loop`, beside the video.
+- Drag the yellow handles or the box between them. The buttons under the filmstrip make small changes.
 
 ## Driving it with control.mjs
 
@@ -20,7 +20,7 @@ Preconditions:
 
 - `$C open`, `$C pick "Choose a video" e2e/samples/one-minute.webm` and `$C wait-video start` have just run.
 
-- **On.** Run `$C shot loop/off`, `$C click "Loop"`, `$C loop` and `$C shot loop/on`. The loop is `0:00.0 to 0:04.0`, and nothing else on the screen has moved.
+- **On.** Run `$C shot loop/off`, `$C click "Loop"`, `$C loop` and `$C shot loop/on`. The loop is `0:00.0 to 0:04.0`, and the video and the tools have not moved. The filmstrip gets lower to make room for the `Start` and `End` buttons.
 - **Drag.** Run `$C drag-loop whole 80`, `$C drag-loop end -30` and `$C loop` after each. The first keeps the length and the second changes only the end.
 - **Repeat.** Run `$C click "Play"`, then `$C video` several times over a few seconds. `seconds` stays inside the loop and `playing` stays `true`.
 - **Nudge.** Run `$C click "Start later"` and `$C loop`. The start is 0.1 seconds later.

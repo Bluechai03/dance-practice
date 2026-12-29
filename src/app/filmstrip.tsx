@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { clamp } from "@/lib/clamp";
 import { clock } from "@/lib/clock";
 import type { Loop } from "@/lib/loop";
 import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
+import { ZoomIcon } from "./icons";
 import { LoopBox } from "./loop-box";
 
 // How wide a second is, in pixels. Chosen on a real iPhone with the test page.
@@ -27,11 +28,13 @@ type FilmstripProps = {
   mirrored: boolean;
   loop: Loop | null;
   onLoopChange: (loop: Loop) => void;
+  // Shown under the pictures, which make room for it.
+  children?: ReactNode;
 };
 
 // The video as a row of small pictures. Tap to jump to a moment, pinch or use the buttons to zoom.
 // The loop box lies on top of the pictures.
-export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange }: FilmstripProps) {
+export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const maker = useRef<PictureMaker | null>(null);
@@ -200,97 +203,93 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
     reveal(clamp(target, 0, duration));
   };
 
-  const zoomButton = "grid h-11 w-16 place-items-center aria-disabled:text-ink/40";
+  const zoomButton = "tool -outline-offset-3 aria-disabled:text-ink/40";
 
   return (
-    <div className="flex gap-1">
-      <div
-        ref={scroller}
-        data-testid="filmstrip"
-        className="min-w-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden bg-panel select-none [scrollbar-width:none]"
-        onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
-      >
+    <div className="flex h-full">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div
-          className="relative h-22 overflow-hidden"
-          style={{ width: width ? duration * zoom + 2 * ROOM : "100%" }}
-          onClick={(event) => jumpTo(momentAt(event.clientX - event.currentTarget.getBoundingClientRect().left))}
+          ref={scroller}
+          data-testid="filmstrip"
+          className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden bg-panel select-none [scrollbar-width:none]"
+          onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
         >
           <div
-            role="slider"
-            tabIndex={0}
-            aria-label="Place in the video"
-            aria-valuemin={0}
-            aria-valuemax={Math.round(duration)}
-            aria-valuenow={Math.round(place)}
-            aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
-            className="absolute inset-y-0 overflow-hidden -outline-offset-3"
-            style={{ left: ROOM, right: ROOM }}
-            onKeyDown={onKeyDown}
+            className="relative h-full overflow-hidden"
+            style={{ width: width ? duration * zoom + 2 * ROOM : "100%" }}
+            onClick={(event) => jumpTo(momentAt(event.clientX - event.currentTarget.getBoundingClientRect().left))}
           >
-            {moments.map((moment) => {
-              const picture = pictureFor(moment);
-              return (
-                picture && (
-                  // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
-                  <img
-                    key={moment}
-                    src={picture}
-                    alt=""
-                    draggable={false}
-                    className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
-                    style={{ left: moment * zoom, width: spacing * zoom + 1 }}
-                  />
-                )
-              );
-            })}
-          </div>
-          {loop && (
-            <LoopBox
-              video={video}
-              scroller={scroller}
-              loop={loop}
-              duration={duration}
-              xOf={xOf}
-              momentAt={momentAt}
-              onChange={onLoopChange}
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Place in the video"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration)}
+              aria-valuenow={Math.round(place)}
+              aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
+              className="absolute inset-y-0 overflow-hidden -outline-offset-3"
+              style={{ left: ROOM, right: ROOM }}
+              onKeyDown={onKeyDown}
+            >
+              {moments.map((moment) => {
+                const picture = pictureFor(moment);
+                return (
+                  picture && (
+                    // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
+                    <img
+                      key={moment}
+                      src={picture}
+                      alt=""
+                      draggable={false}
+                      className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
+                      style={{ left: moment * zoom, width: spacing * zoom + 1 }}
+                    />
+                  )
+                );
+              })}
+            </div>
+            {loop && (
+              <LoopBox
+                video={video}
+                scroller={scroller}
+                loop={loop}
+                duration={duration}
+                xOf={xOf}
+                momentAt={momentAt}
+                onChange={onLoopChange}
+              />
+            )}
+            <div
+              ref={marker}
+              data-testid="place-marker"
+              className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-action shadow-[0_0_0_1px_var(--color-page)]"
             />
-          )}
-          <div
-            ref={marker}
-            data-testid="place-marker"
-            className="pointer-events-none absolute inset-y-0 -left-0.5 w-1 bg-action shadow-[0_0_0_1px_var(--color-page)]"
-          />
+          </div>
         </div>
+        {children}
       </div>
-      <div className="flex flex-col bg-panel">
+      <div className="flex w-16 shrink-0 flex-col">
         <button
           type="button"
           aria-label="Zoom in"
+          title="Zoom in"
           aria-disabled={zoom >= closest}
           onClick={() => zoomBy(ZOOM_PER_TAP)}
-          className={`${zoomButton} -outline-offset-3`}
+          className={zoomButton}
         >
-          <Magnifier plus />
+          <ZoomIcon closer />
         </button>
         <button
           type="button"
           aria-label="Zoom out"
+          title="Zoom out"
           aria-disabled={zoom <= widest}
           onClick={() => zoomBy(1 / ZOOM_PER_TAP)}
-          className={`${zoomButton} -outline-offset-3`}
+          className={zoomButton}
         >
-          <Magnifier />
+          <ZoomIcon />
         </button>
       </div>
     </div>
-  );
-}
-
-function Magnifier({ plus = false }: { plus?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]">
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d={`M15.5 15.5 21 21M7.5 10.5h6${plus ? "M10.5 7.5v6" : ""}`} />
-    </svg>
   );
 }
