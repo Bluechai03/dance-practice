@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { moveHandle, moveLoop, nudgeHandle } from "./loop";
+import { isValidLoop, moveHandle, moveLoop, nudgeHandle } from "./loop";
 
 // A 20 second video with a loop from 5 to 9 seconds, unless a test says otherwise.
 const DURATION = 20;
@@ -49,5 +49,34 @@ describe("moving the whole loop", () => {
   test("stops at the start and the end of the video, and still keeps its length", () => {
     expect(moveLoop(loop, -3, DURATION)).toEqual({ start: 0, end: 4 });
     expect(moveLoop(loop, 18, DURATION)).toEqual({ start: 16, end: 20 });
+  });
+});
+
+describe("checking a loop", () => {
+  test("accepts a loop inside the video, up to the whole video and down to 1 second", () => {
+    expect(isValidLoop(loop, DURATION)).toBe(true);
+    expect(isValidLoop({ start: 0, end: 20 }, DURATION)).toBe(true);
+    expect(isValidLoop({ start: 5, end: 6 }, DURATION)).toBe(true);
+  });
+
+  test.each([
+    ["ends before it starts", { start: 9, end: 5 }],
+    ["is shorter than 1 second", { start: 5, end: 5.9 }],
+    ["starts before the video", { start: -1, end: 5 }],
+    ["ends after the video", { start: 15, end: 21 }],
+    ["has a time that isn't a number", { start: NaN, end: 9 }],
+  ])("rejects a loop that %s", (_, broken) => {
+    expect(isValidLoop(broken, DURATION)).toBe(false);
+  });
+
+  // A 1 second loop can come out a hair shorter, because of how computers store decimals.
+  test("accepts every loop that dragging and nudging can make", () => {
+    for (let tenths = 10; tenths <= 200; tenths++) {
+      const shortest = moveHandle({ start: 0, end: tenths / 10 }, "start", DURATION, DURATION);
+      expect(shortest).toSatisfy((made) => isValidLoop(made, DURATION));
+      for (const to of [0.1, 3.3, 7.7, DURATION]) {
+        expect(moveLoop(shortest, to, DURATION)).toSatisfy((made) => isValidLoop(made, DURATION));
+      }
+    }
   });
 });

@@ -10,6 +10,8 @@ export type Handle = "start" | "end";
 
 const SHORTEST_LOOP = 1;
 const NUDGE = 0.1;
+// Computers can't store most decimals exactly, so 1 second can come out as 0.9999999999999998.
+const ROUNDING = 0.001;
 
 /** The loop after one handle is dragged to a moment. The handle stops at the first limit it meets. */
 export function moveHandle(loop: Loop, handle: Handle, to: number, duration: number): Loop {
@@ -28,4 +30,11 @@ export function moveLoop(loop: Loop, to: number, duration: number): Loop {
   const length = loop.end - loop.start;
   const start = clamp(to, 0, duration - length);
   return { start, end: start + length };
+}
+
+/** Whether a loop follows the rules. For loops that come from somewhere else, such as a saved one. */
+export function isValidLoop(loop: Loop, duration: number): boolean {
+  return (
+    loop.start >= 0 && loop.end <= duration + ROUNDING && loop.end - loop.start >= SHORTEST_LOOP - ROUNDING
+  );
 }
