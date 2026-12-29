@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SoloDancer } from "./crew";
 
 const share = "M13 5l8 7-8 7v-4c-5 0-8 1-10 4 0-6 4-10 10-10z";
 const paperPlane = "M21 3L3 10l7 3 3 8zM21 3L10 13";
@@ -38,7 +39,8 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
 
   return (
     <div className="start-screen">
-      <div className="flex flex-col gap-4 short:gap-2">
+      <div className="relative flex w-full flex-col gap-4 sm:max-w-md beside:w-auto short:gap-2">
+        <SoloDancer className="absolute right-0 bottom-0 h-[min(27vw,16dvh)] beside:hidden" />
         <button type="button" onClick={onBack} className="-mt-2 flex min-h-11 items-center gap-2 self-start text-lg font-semibold">
           <Icon path="M15 4l-8 8 8 8" />
           Back
@@ -46,7 +48,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="font-display text-[min(12vw,8dvh)] [@media(max-height:480px)]:text-[14dvh] leading-[0.92] font-extrabold tracking-[-0.02em] [font-stretch:80%] outline-none"
+          className="shout text-[min(19vw,11dvh)] beside:text-[min(20dvh,11vw)] outline-none"
         >
           Save the <br />
           dance first
@@ -89,7 +91,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
           ))}
         </div>
 
-        <button type="button" onClick={onPick} className="min-h-16 bg-action px-6 text-xl font-semibold text-action-ink">
+        <button type="button" onClick={onPick} className="shout min-h-18 bg-action short:min-h-14 px-4 text-4xl text-action-ink">
           Choose a video
         </button>
       </div>
@@ -101,7 +103,7 @@ function Step({ number, children }: { number: number; children: React.ReactNode 
   return (
     <li className="flex min-h-10 items-center gap-4 short:min-h-8">
       {/* The list already counts for a screen reader. */}
-      <span aria-hidden="true" className="w-6 font-display text-4xl leading-none font-extrabold short:text-3xl short:leading-none [font-stretch:80%]">
+      <span aria-hidden="true" className="shout w-8 text-5xl text-loop short:text-3xl">
         {number}
       </span>
       <span>{children}</span>

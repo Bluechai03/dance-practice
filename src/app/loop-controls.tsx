@@ -12,12 +12,12 @@ type LoopControlsProps = {
 // space, so nothing jumps when the loop is turned on.
 export function LoopControls({ loop, duration, onToggle, onNudge }: LoopControlsProps) {
   return (
-    <div role="group" aria-label="Loop controls" className="flex h-14 items-center gap-2">
+    <div role="group" aria-label="Loop controls" className="flex h-12 items-stretch gap-1">
       <button
         type="button"
         aria-pressed={loop !== null}
         onClick={onToggle}
-        className="control w-16 shrink-0 text-sm aria-pressed:bg-on aria-pressed:text-on-ink"
+        className="control min-h-0 w-14 shrink-0 text-sm aria-pressed:bg-loop aria-pressed:text-on-ink"
       >
         Loop
       </button>
@@ -27,7 +27,7 @@ export function LoopControls({ loop, duration, onToggle, onNudge }: LoopControls
           <End name="End" handle="end" loop={loop} duration={duration} onNudge={onNudge} />
         </>
       ) : (
-        <p className="flex-1 text-sm text-quiet">Tap Loop, then drag its ends around a move.</p>
+        <p className="flex-1 self-center pl-2 text-sm text-quiet">Tap Loop, then drag its ends around a move.</p>
       )}
     </div>
   );
@@ -42,7 +42,7 @@ function End({ name, handle, loop, duration, onNudge }: EndProps) {
       aria-label={`${name} ${direction}`}
       aria-disabled={nudgeHandle(loop, handle, direction, duration)[handle] === loop[handle]}
       onClick={() => onNudge(handle, direction)}
-      className="control w-11 min-w-0 text-2xl -outline-offset-3 aria-disabled:text-ink/40"
+      className="control min-h-0 w-11 shrink-0 text-2xl -outline-offset-3 aria-disabled:text-ink/40"
     >
       {sign}
     </button>
@@ -51,9 +51,9 @@ function End({ name, handle, loop, duration, onNudge }: EndProps) {
   return (
     <div className="flex min-w-0 flex-1 bg-panel">
       {nudge("earlier", "−")}
-      <div className="flex min-w-12 flex-1 flex-col items-center justify-center text-sm leading-tight">
+      <div className="pointer-events-none relative z-1 flex min-w-0 flex-1 flex-col items-center justify-center font-display text-base leading-none [font-stretch:62%]">
         <span className="text-quiet">{name}</span>
-        <span className="font-semibold tabular-nums">{exactClock(loop[handle])}</span>
+        <span className="text-lg leading-none short:text-base short:leading-none font-bold tabular-nums">{exactClock(loop[handle])}</span>
       </div>
       {nudge("later", "+")}
     </div>

@@ -12,7 +12,7 @@ A dancer turns on a loop, drags it around one move, and that move repeats until 
 ## How to get to it (user POV)
 
 - Open a video and choose `Loop`, under the filmstrip.
-- Drag the white handles or the box between them. The buttons beside `Loop` make small changes.
+- Drag the yellow handles or the box between them. The buttons beside `Loop` make small changes.
 
 ## Driving it with control.mjs
 

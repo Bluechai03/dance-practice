@@ -56,6 +56,22 @@ test("the speed stops at a quarter and at full speed", async ({ page }) => {
   expect(await playbackSpeed(page)).toBe(0.25);
 });
 
+test("tapping or sliding along the line goes straight to a speed", async ({ page }) => {
+  const speed = page.getByRole("status", { name: "Speed" });
+  const line = (await page.getByRole("slider", { name: "Slide to change the speed" }).boundingBox())!;
+  const middle = line.y + line.height / 2;
+
+  await page.touchscreen.tap(line.x + line.width / 2, middle);
+  await expect(speed).toHaveText(/^0\.6/);
+
+  await page.mouse.move(line.x + line.width / 2, middle);
+  await page.mouse.down();
+  await page.mouse.move(line.x + 2, middle, { steps: 5 });
+  await page.mouse.up();
+  await expect(speed).toHaveText("0.25×");
+  expect(await playbackSpeed(page)).toBe(0.25);
+});
+
 test("one tap goes back to full speed", async ({ page }) => {
   for (let tap = 0; tap < 6; tap += 1) await page.getByRole("button", { name: "Slower" }).click();
   await expect(page.getByRole("status", { name: "Speed" })).toHaveText("0.7×");

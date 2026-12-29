@@ -108,8 +108,8 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         }}
         onError={onFail}
       />
-      <div className="flex flex-col gap-2 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:pt-4 beside:pl-4 lg:w-md">
-        {duration === null && <div className="h-38" />}
+      <div className="flex flex-col gap-1 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:pl-2 lg:w-md">
+        {duration === null && <div className="h-35" />}
         {!!duration && (
           <>
             <Filmstrip
@@ -124,16 +124,17 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           </>
         )}
         <Speed speed={speed} onChange={setSpeed} />
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <button
             type="button"
             onClick={toggle}
-            className="flex min-h-14 flex-1 items-center justify-center gap-2 bg-action text-xl font-semibold text-action-ink"
+            className="shout flex min-h-14 flex-1 items-center justify-center gap-2 bg-action text-4xl text-action-ink"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-current">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 fill-current">
               <path d={playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"} />
             </svg>
-            {playing ? "Pause" : "Play"}
+            {/* As wide as the longer word, so the icon stays in place. */}
+            <span className="w-[2.35em] text-left">{playing ? "Pause" : "Play"}</span>
           </button>
           <button
             type="button"

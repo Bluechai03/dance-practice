@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useWakeLock } from "@/lib/use-wake-lock";
+import { Crew } from "./crew";
 import { Player } from "./player";
 import { SaveGuide } from "./save-guide";
 
@@ -37,9 +38,9 @@ export function Practice() {
   const pick = () => picker.current?.click();
 
   return (
-    <main data-screen={videoUrl ? "practice" : "start"} className="flex h-dvh flex-col beside:flex-row">
+    <main className="flex h-dvh flex-col beside:flex-row">
       {/* The bar around the page on a phone. */}
-      <meta name="theme-color" content={videoUrl ? "#161616" : "#ff5a3c"} />
+      <meta name="theme-color" content="#161616" />
       <input
         ref={picker}
         type="file"
@@ -66,32 +67,30 @@ export function Practice() {
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
         <div className="start-screen">
-          {/* As big as the screen allows, in three lines. */}
-          <h1 className="font-display text-[min(15.5vw,21dvh)] [@media(max-height:480px)]:text-[17dvh] leading-[0.92] font-extrabold tracking-[-0.02em] [font-stretch:80%]">
-            Learn a dance, <br />
-            one move <br />
-            at a time
+          <h1 className="shout text-[min(23vw,12.5dvh)] beside:text-[min(21dvh,12vw)]">
+            Learn it <br />
+            before the <br />
+            trend dies
           </h1>
-          <div className="flex max-w-md flex-col gap-4">
+          <div className="flex min-h-0 w-full flex-1 flex-col sm:max-w-md beside:mt-0! beside:max-w-none">
             {failed && (
-              <p role="alert" className="text-lg font-semibold">
+              <p role="alert" className="pb-3 text-lg font-semibold">
                 That video can’t be opened. <span className="inline-block">Try another one.</span>
               </p>
             )}
-            <p className="text-lg text-quiet">
+            <div className="beams relative min-h-0 flex-1 max-sm:-mx-4">
+              <Crew className="absolute inset-0 size-full" />
+            </div>
+            <button type="button" onClick={pick} className="shout min-h-18 shrink-0 max-sm:-mx-4 bg-action px-4 text-4xl text-action-ink">
+              Choose a video
+            </button>
+            <p className="pt-3 text-quiet">
               Use one saved on your phone. <span className="inline-block">It’s never uploaded.</span>
             </p>
             <button
               type="button"
-              onClick={pick}
-              className="min-h-16 bg-action px-6 text-xl font-semibold text-action-ink"
-            >
-              Choose a video
-            </button>
-            <button
-              type="button"
               onClick={() => setGuideOpen(true)}
-              className="min-h-12 text-lg font-semibold underline decoration-2 underline-offset-4"
+              className="min-h-12 self-start text-left font-semibold underline decoration-2 underline-offset-4"
             >
               Save one from TikTok or Instagram
             </button>

@@ -193,7 +193,7 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
   const end = xOf(loop.end);
   const inside = Math.min(GRAB_INSIDE, (end - start) / 4);
   const part = "absolute inset-y-0 touch-none -outline-offset-3 [-webkit-touch-callout:none]";
-  const bar = "absolute inset-y-0 w-3.5 bg-on";
+  const bar = "absolute inset-y-0 w-3.5 bg-loop";
   const grip = "absolute inset-y-7 left-1.5 w-0.5 bg-on-ink";
 
   return (
@@ -203,7 +203,7 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
       <div
         {...slider("whole", "Whole loop")}
         data-testid="loop-box"
-        className={`${part} cursor-grab border-y-4 border-on`}
+        className={`${part} cursor-grab border-y-4 border-loop`}
         style={{ left: start, width: end - start }}
         // A tap on the loop still jumps to that moment. The end of a drag isn't a tap.
         onClick={(event) => justDragged.current && event.stopPropagation()}
