@@ -7,7 +7,5 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
-    // The loop logic brings the first unit tests. Remove this line with them.
-    passWithNoTests: true,
   },
 });
