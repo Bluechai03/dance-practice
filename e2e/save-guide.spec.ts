@@ -8,20 +8,20 @@ test.beforeEach(async ({ page }) => {
 
 test("the guide shows the steps for the app the dancer picks", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Save the dance first" })).toBeFocused();
-  await expect(page.getByText("Tap Save video")).toBeVisible();
-  await expect(page.getByText("Tap Download")).toBeHidden();
+  await expect(page.getByText("On the video, tap Share")).toBeVisible();
+  await expect(page.getByText("On the reel, tap Share")).toBeHidden();
 
   await page.getByRole("button", { name: "Instagram" }).click();
 
-  await expect(page.getByText("Tap Download")).toBeVisible();
-  await expect(page.getByText("Tap Save video")).toBeHidden();
+  await expect(page.getByText("On the reel, tap Share")).toBeVisible();
+  await expect(page.getByText("On the video, tap Share")).toBeHidden();
 });
 
 test("switching apps doesn't move the button below", async ({ page }) => {
   const choose = page.getByRole("button", { name: "Choose a video" });
   const before = await choose.boundingBox();
   await page.getByRole("button", { name: "Instagram" }).click();
-  await expect(page.getByText("Tap Download")).toBeVisible();
+  await expect(page.getByText("On the reel, tap Share")).toBeVisible();
   expect(await choose.boundingBox()).toEqual(before);
 });
 

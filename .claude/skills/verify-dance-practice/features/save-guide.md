@@ -19,8 +19,8 @@ Preconditions:
 
 - `$C open` and `$C click "Save one from TikTok or Instagram"` have just run.
 
-- **TikTok.** Run `$C see "Tap Save video"`, `$C gone "Tap Download"` and `$C shot save-guide/tiktok`. The heading is `Save the dance first`.
-- **Instagram.** Run `$C click "Instagram"`, `$C see "Tap Download"`, `$C gone "Tap Save video"` and `$C shot save-guide/instagram`. `Choose a video` is in the same place in both pictures.
+- **TikTok.** Run `$C see "On the video, tap Share"`, `$C gone "On the reel, tap Share"` and `$C shot save-guide/tiktok`. The heading is `Save the dance first`.
+- **Instagram.** Run `$C click "Instagram"`, `$C see "On the reel, tap Share"`, `$C gone "On the video, tap Share"` and `$C shot save-guide/instagram`. `Choose a video` is in the same place in both pictures.
 - **Back.** Run `$C click "Back"` and `$C see "Use one saved on your phone. It’s never uploaded."`.
 - **Pick.** Run `$C click "Save one from TikTok or Instagram"`, `$C pick "Choose a video" e2e/samples/vertical.webm` and `$C wait-video start`.
 - **Private.** Run `$C network`. `outgoing` is empty.

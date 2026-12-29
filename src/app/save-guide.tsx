@@ -11,8 +11,8 @@ const apps = [
     name: "TikTok",
     open: "On the video, tap",
     shareIcon: share,
-    save: "Save video",
-    help: "No “Save video”? The creator has turned saving off, so pick another dance.",
+    save: "Download",
+    help: "No “Download”? The creator has turned saving off, so pick another dance.",
   },
   {
     name: "Instagram",
