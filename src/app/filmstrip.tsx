@@ -178,9 +178,17 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
   // Zooms so that the moment at this point across the screen stays where it is.
   const zoomTo = (wanted: number, moment: number, across: number) => {
     const next = clamp(wanted, widest, closest);
-    const left = Math.max(0, ROOM + moment * next - across);
-    scrollAfterZoom.current = left;
+    // No further than the filmstrip can scroll, or pictures would be made for a place that never shows.
+    const furthest = Math.max(0, duration * next + 2 * ROOM - width);
+    const left = clamp(ROOM + moment * next - across, 0, furthest);
     setWantedZoom(next);
+    if (next === zoom) {
+      // At either limit there's no new width to wait for, and two fingers only scroll.
+      scrollAfterZoom.current = null;
+      if (scroller.current) scroller.current.scrollLeft = left;
+      return;
+    }
+    scrollAfterZoom.current = left;
     setScrolled(Math.floor(left / SCROLL_STEP) * SCROLL_STEP);
   };
 
