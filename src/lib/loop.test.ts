@@ -80,3 +80,22 @@ describe("checking a loop", () => {
     }
   });
 });
+
+describe("a video shorter than 1 second", () => {
+  const whole = { start: 0, end: 0.6 };
+
+  test("has one possible loop, the whole video", () => {
+    expect(isValidLoop(whole, 0.6)).toBe(true);
+    expect(isValidLoop({ start: 0, end: 0.5 }, 0.6)).toBe(false);
+  });
+
+  test("keeps that loop when it's dragged", () => {
+    expect(moveHandle(whole, "start", 0.3, 0.6)).toEqual(whole);
+    expect(moveHandle(whole, "end", 0.3, 0.6)).toEqual(whole);
+    expect(moveLoop(whole, 0.3, 0.6)).toEqual(whole);
+  });
+
+  test("can't be looped when its length is 0", () => {
+    expect(isValidLoop({ start: 0, end: 0 }, 0)).toBe(false);
+  });
+});

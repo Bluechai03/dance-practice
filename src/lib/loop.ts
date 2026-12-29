@@ -8,15 +8,17 @@ export type Loop = { start: number; end: number };
 
 export type Handle = "start" | "end";
 
-const SHORTEST_LOOP = 1;
 const NUDGE = 0.1;
 // Computers can't store most decimals exactly, so 1 second can come out as 0.9999999999999998.
 const ROUNDING = 0.001;
 
+// 1 second, or the whole video when it's shorter than that.
+const shortestLoop = (duration: number) => Math.min(1, duration);
+
 /** The loop after one handle is dragged to a moment. The handle stops at the first limit it meets. */
 export function moveHandle(loop: Loop, handle: Handle, to: number, duration: number): Loop {
-  if (handle === "start") return { ...loop, start: clamp(to, 0, loop.end - SHORTEST_LOOP) };
-  return { ...loop, end: clamp(to, loop.start + SHORTEST_LOOP, duration) };
+  if (handle === "start") return { ...loop, start: clamp(to, 0, loop.end - shortestLoop(duration)) };
+  return { ...loop, end: clamp(to, loop.start + shortestLoop(duration), duration) };
 }
 
 /** The loop after one handle is moved a small step, with the same limits as dragging it. */
@@ -34,7 +36,8 @@ export function moveLoop(loop: Loop, to: number, duration: number): Loop {
 
 /** Whether a loop follows the rules. For loops that come from somewhere else, such as a saved one. */
 export function isValidLoop(loop: Loop, duration: number): boolean {
-  return (
-    loop.start >= 0 && loop.end <= duration + ROUNDING && loop.end - loop.start >= SHORTEST_LOOP - ROUNDING
-  );
+  const length = loop.end - loop.start;
+  const insideVideo = loop.start >= 0 && loop.end <= duration + ROUNDING;
+  const longEnough = length > 0 && length >= shortestLoop(duration) - ROUNDING;
+  return insideVideo && longEnough;
 }
