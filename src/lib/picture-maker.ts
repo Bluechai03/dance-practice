@@ -1,7 +1,12 @@
 // Twice the height the filmstrip is shown at, so the pictures stay sharp on a phone screen.
 const PICTURE_HEIGHT = 176;
 const GIVE_UP_AFTER = 4000;
+// How long to wait for the new picture when the browser doesn't announce it, in milliseconds.
 const PICTURE_WAIT = 150;
+const LONG_PICTURE_WAIT = 600;
+// How far the announced picture may be from the moment asked for, in seconds. A picture stays on for a while,
+// so it's rarely exact.
+const CLOSE_ENOUGH = 0.12;
 
 export type PictureMaker = {
   /** The picture at a moment in the video, as an image address. Null when it can't be made. */
@@ -10,12 +15,27 @@ export type PictureMaker = {
 };
 
 // Resolves when the browser has a new picture ready to draw. A seek can finish a moment before that,
-// and drawing too early gives a black or an old picture. Nothing new comes when the seek lands on the
-// picture that is already there, so the wait is short.
-const newPicture = (video: HTMLVideoElement, arrived: Promise<void>) =>
+// and drawing too early gives a black or an old picture. The browser may also still announce the old picture
+// first, so only one from the right moment counts. Nothing new comes when the seek lands on the picture that is
+// already there, and some browsers announce nothing at all, so the wait has an end.
+const newPicture = (video: HTMLVideoElement, seconds: number, arrived: Promise<void>) =>
   new Promise<void>((resolve) => {
-    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(() => resolve());
-    arrived.then(() => setTimeout(resolve, PICTURE_WAIT));
+    let waiting = true;
+    let announces = false;
+    const done = () => {
+      waiting = false;
+      resolve();
+    };
+    const listen = () =>
+      video.requestVideoFrameCallback((_, { mediaTime }) => {
+        announces = true;
+        if (Math.abs(mediaTime - seconds) < CLOSE_ENOUGH) done();
+        else if (waiting) listen();
+      });
+    if ("requestVideoFrameCallback" in video) listen();
+    arrived.then(() =>
+      setTimeout(() => (announces ? setTimeout(done, LONG_PICTURE_WAIT - PICTURE_WAIT) : done()), PICTURE_WAIT),
+    );
   });
 
 const once = (element: HTMLElement, event: string) =>
@@ -52,7 +72,7 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
   const make = async (seconds: number) => {
     if (closed) return null;
     const arrived = once(video, "seeked");
-    const drawable = newPicture(video, arrived);
+    const drawable = newPicture(video, seconds, arrived);
     video.currentTime = seconds;
     await arrived;
     await drawable;

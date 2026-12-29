@@ -7,6 +7,7 @@ A dancer sees the video as a row of small pictures with a marker at the current 
 - `strip-pictures` shows pictures in order.
 - `strip-fit` fits a short video on the screen and scrolls a longer one.
 - `strip-marker` follows the video while it plays.
+- `strip-live` makes the picture under the marker show the video itself, live. Every other picture is a still of the moment at its own middle.
 - `strip-tap` jumps to the tapped moment.
 - `strip-zoom` zooms with two buttons, or by pinching, and brings closer pictures.
 - `strip-mirror` flips the pictures with the video. Time still runs from left to right.
@@ -25,6 +26,7 @@ Preconditions:
 - **Pictures.** Run `$C filmstrip` and `$C shot filmstrip/start`. `scrollable` is `true`, and the pictures showing are red.
 - **Tap.** Run `$C tap-filmstrip 90` and `$C filmstrip`. The place has moved, and in `$C shot filmstrip/tapped` the video has the same colour as the picture under the marker.
 - **Play.** Run `$C click "Play"`, `$C wait-video playing` and `$C filmstrip` twice. The place moves on.
+- **Live picture.** After a tap, and again while it plays, run `$C shot filmstrip/live`. The picture under the marker shows the same as the video, also after `Zoom out` and `Mirror`.
 - **Zoom.** Run `$C click "Zoom out"` until `scrollable` is `false`, then `$C shot filmstrip/whole`: red, green and blue all show. `Zoom in` makes `width` grow.
 - **Short video.** Pick `e2e/samples/vertical.webm` with `Change video`. `scrollable` is `false`.
 

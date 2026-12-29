@@ -217,3 +217,119 @@ test("another video gets its own filmstrip", async ({ page }) => {
   await expect.poll(() => pictures(page).count()).toBeGreaterThan(3);
   expect(await pictures(page).first().getAttribute("src")).not.toBe(old);
 });
+
+// Remembers which moment of the video every picture was taken at.
+const rememberMoments = (page: Page) =>
+  page.addInitScript(() => {
+    const takenAt = new Map<string, number>();
+    const drawn = new WeakMap<HTMLCanvasElement, number>();
+    const { drawImage } = CanvasRenderingContext2D.prototype;
+    const { toDataURL } = HTMLCanvasElement.prototype;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...how: unknown[]) {
+      const [source] = how;
+      if (source instanceof HTMLVideoElement) {
+        // The moment the browser really shows, when a test says it's behind.
+        const shown = (source as { shownMoment?: number }).shownMoment;
+        drawn.set(this.canvas, shown ?? source.currentTime);
+      }
+      return Reflect.apply(drawImage, this, how);
+    } as typeof drawImage;
+    HTMLCanvasElement.prototype.toDataURL = function (...how) {
+      // Numbered, because pictures of one plain colour are all the same.
+      const address = `${toDataURL.apply(this, how)}#${takenAt.size}`;
+      takenAt.set(address, drawn.get(this)!);
+      return address;
+    };
+    Object.assign(window, { takenAt, drawn });
+  });
+
+// For every picture on the filmstrip: how wide it is, and how far its moment is from the one at its middle.
+const mismatches = (page: Page, videoLength: number) =>
+  pictures(page).evaluateAll((images, videoLength) => {
+    const { takenAt } = window as unknown as { takenAt: Map<string, number> };
+    return images.map((image) => {
+      const strip = image.parentElement!.getBoundingClientRect();
+      const { x, width } = image.getBoundingClientRect();
+      const middle = ((x + width / 2 - strip.x) / strip.width) * videoLength;
+      return takenAt.get((image as HTMLImageElement).src)! - middle;
+    });
+  }, videoLength);
+const worst = async (page: Page, videoLength: number) =>
+  Math.max(...(await mismatches(page, videoLength)).map(Math.abs));
+
+for (const [name, length] of [["one-minute.webm", 60], ["vertical.webm", 4]] as const) {
+  test(`every picture shows the moment at its middle in ${name}`, async ({ page }) => {
+    await rememberMoments(page);
+    await page.reload();
+    await pickVideo(page, sample(name));
+    await expect.poll(() => pictures(page).count()).toBeGreaterThan(3);
+
+    await expect.poll(() => worst(page, length)).toBeLessThan(0.2);
+  });
+}
+
+test("the picture under the marker shows what the video shows, while playing, paused and zoomed out", async ({
+  page,
+}) => {
+  await rememberMoments(page);
+  await page.reload();
+  await pickVideo(page, sample("one-minute.webm"));
+  const live = page.getByTestId("live-picture");
+  // How far the picture is behind the video, in seconds.
+  const behind = () =>
+    live.evaluate((canvas: HTMLCanvasElement) => {
+      const { drawn } = window as unknown as { drawn: WeakMap<HTMLCanvasElement, number> };
+      return Math.abs(document.querySelector("video")!.currentTime - (drawn.get(canvas) ?? Infinity));
+    });
+  const isUnderMarker = async () => {
+    const picture = (await live.boundingBox())!;
+    const marker = (await page.getByTestId("place-marker").boundingBox())!;
+    const line = marker.x + marker.width / 2;
+    return line >= picture.x - 1 && line <= picture.x + picture.width + 1;
+  };
+
+  const view = (await scroller(page).boundingBox())!;
+  await page.touchscreen.tap(view.x + view.width * 0.6, view.y + view.height / 2);
+  await expect.poll(behind).toBeLessThan(0.01);
+  expect(await isUnderMarker()).toBe(true);
+
+  for (let tap = 0; tap < 4; tap += 1) await page.getByRole("button", { name: "Zoom out" }).click({ force: true });
+  await expect.poll(isUnderMarker).toBe(true);
+
+  await page.getByRole("button", { name: "Play" }).click();
+  for (let look = 0; look < 5; look += 1) {
+    await page.waitForTimeout(150);
+    expect(await behind()).toBeLessThan(0.2);
+  }
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect.poll(behind).toBeLessThan(0.01);
+});
+
+test("a picture isn't taken while the browser still shows the one before it", async ({ page }) => {
+  await rememberMoments(page);
+  await page.addInitScript(() => {
+    // After a move, the first news is about the old picture. The new one comes 250 milliseconds later.
+    const real = HTMLVideoElement.prototype.requestVideoFrameCallback;
+    HTMLVideoElement.prototype.requestVideoFrameCallback = function (tell) {
+      const video = this as HTMLVideoElement & { shownMoment?: number };
+      const before = video.shownMoment ?? 0;
+      let first = true;
+      const next = (now: number, frame: VideoFrameCallbackMetadata) => {
+        if (first) {
+          first = false;
+          tell(now, { ...frame, mediaTime: before });
+        }
+        setTimeout(() => {
+          video.shownMoment = video.currentTime;
+          tell(now, { ...frame, mediaTime: video.currentTime });
+        }, 250);
+      };
+      return real.call(this, next);
+    };
+  });
+  await page.reload();
+  await pickVideo(page, sample("one-minute.webm"));
+  await expect.poll(() => pictures(page).count()).toBeGreaterThan(3);
+
+  await expect.poll(() => worst(page, 60), { timeout: 12_000 }).toBeLessThan(0.2);
+});
