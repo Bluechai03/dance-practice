@@ -46,7 +46,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="shout text-[min(22vw,11dvh)] beside:text-[min(20dvh,11vw)] outline-none"
+          className="shout text-[min(19vw,10dvh)] beside:text-[min(20dvh,10vw)] outline-none"
         >
           Save the <br />
           dance first
@@ -55,14 +55,14 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
 
       <div className="w-full max-w-md">
         <div className="sheet flex flex-col gap-3 short:gap-2 short:py-2">
-        <div className="flex">
+        <div className="flex gap-1 rounded-main bg-panel p-1">
           {apps.map(({ name }) => (
             <button
               key={name}
               type="button"
               aria-pressed={name === chosen}
               onClick={() => setChosen(name)}
-              className="control flex-1 text-lg short:min-h-11 aria-pressed:bg-on aria-pressed:text-on-ink"
+              className="min-h-12 flex-1 rounded-tile text-lg font-semibold short:min-h-11 aria-pressed:bg-on aria-pressed:text-on-ink"
             >
               {name}
             </button>
@@ -90,7 +90,7 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
           ))}
         </div>
 
-        <button type="button" onClick={onPick} className="shout min-h-16 bg-action short:min-h-14 px-4 text-4xl text-action-ink">
+        <button type="button" onClick={onPick} className="main-button short:min-h-14">
           Choose a video
         </button>
         </div>

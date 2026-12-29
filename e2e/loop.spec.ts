@@ -36,10 +36,12 @@ const holdAndDrag = async (page: Page, name: Parameters<typeof handle>[1], by: n
   }
   return () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 };
+// The loop is drawn a moment after the finger's last move.
+const drawn = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 const drag = async (page: Page, ...how: [Parameters<typeof handle>[1], number]) => {
   await (await holdAndDrag(page, ...how))();
-  // The loop is drawn a moment after the finger's last move.
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await drawn(page);
 };
 
 const zoomIn = (page: Page) => button(page, "Zoom in").click();
@@ -96,6 +98,7 @@ test("dragging a handle changes that end, and the video shows the moment under i
   await expect.poll(async () => (await loopOf(page)).end).toBeGreaterThan(before.end + 2);
   await expect.poll(async () => Math.abs((await placeInVideo(page)) - (await loopOf(page)).end)).toBeLessThan(0.1);
   await letGo();
+  await drawn(page);
   const during = await loopOf(page);
   expect(during.start).toBe(before.start);
   await expect.poll(() => placeInVideo(page)).toBeCloseTo(before.start, 1);

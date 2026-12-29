@@ -211,7 +211,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
         <div
           ref={scroller}
           data-testid="filmstrip"
-          className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden bg-panel select-none [scrollbar-width:none]"
+          className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden rounded-tile bg-panel select-none [scrollbar-width:none]"
           onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
         >
           <div

@@ -214,7 +214,7 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
         style={{ left: start - GRAB_OUTSIDE, width: GRAB_OUTSIDE + inside }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={bar} style={{ right: inside }}>
+        <div className={`${bar} rounded-l-[7px]`} style={{ right: inside }}>
           <div className={grip} />
         </div>
       </div>
@@ -224,7 +224,7 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
         style={{ left: end - inside, width: GRAB_OUTSIDE + inside }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={bar} style={{ left: inside }}>
+        <div className={`${bar} rounded-r-[7px]`} style={{ left: inside }}>
           <div className={grip} />
         </div>
       </div>

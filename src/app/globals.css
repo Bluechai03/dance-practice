@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Black, with coral for the main button and the place in the video, and yellow for the loop. The controls are
-   on dark glass. Corners are square everywhere. */
+   on dark glass. Corners are soft, never fully round: the bigger the thing, the bigger its corner. */
 @theme {
   --color-page: #161616;
   --color-panel: rgb(255 255 255 / 0.12);
@@ -14,8 +14,12 @@
   --color-on-ink: #161616;
   --color-loop: #ffd400;
   --color-focus: #ffffff;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-tiktok-sans), system-ui, sans-serif;
+  /* A button inside a tile, a tile, the main button, and a sheet of glass. */
+  --radius-key: 11px;
+  --radius-tile: 14px;
+  --radius-main: 18px;
+  --radius-sheet: 26px;
 }
 
 /* The controls sit beside the video on a phone on its side, and on a wide screen. */
@@ -42,11 +46,13 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.5);
   backdrop-filter: blur(12px) saturate(1.5);
   padding: --spacing(4);
+  border-radius: var(--radius-sheet);
 
   @media (width < 40rem) and (orientation: portrait) {
     margin-inline: --spacing(-4);
     margin-bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom)));
     border-width: 1px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }
@@ -147,14 +153,19 @@
   grid-area: tools;
   display: flex;
   flex-direction: column;
-  gap: --spacing(1);
-  padding: --spacing(1);
+  gap: --spacing(1.5);
+  padding: --spacing(1.5);
+
+  /* A button on its own is a tile. */
+  > button {
+    border-radius: var(--radius-tile);
+  }
 
   @variant block-tools {
     justify-content: flex-end;
   }
   @variant beside {
-    padding-right: max(--spacing(1), env(safe-area-inset-right));
+    padding-right: max(--spacing(1.5), env(safe-area-inset-right));
   }
 }
 
@@ -168,6 +179,7 @@
   z-index: 1;
   display: flex;
   justify-content: space-between;
+  padding: --spacing(1.5);
   pointer-events: none;
 
   > button {
@@ -175,6 +187,7 @@
     width: --spacing(15);
     height: --spacing(13);
     pointer-events: auto;
+    border-radius: var(--radius-tile);
     /* Darker than a pane, because the video behind it isn't blurred. */
     background: rgb(22 22 22 / 0.65);
 
@@ -195,6 +208,7 @@
       box-sizing: content-box;
       margin: --spacing(-1.5);
       padding: --spacing(1.5);
+      border-radius: var(--radius-key);
       background: rgb(22 22 22 / 0.65);
     }
     > span {
@@ -214,7 +228,7 @@
 @utility dock {
   @apply pane;
   grid-area: dock;
-  padding: --spacing(1) 0 max(--spacing(1), env(safe-area-inset-bottom)) --spacing(1);
+  padding: --spacing(1) 0 max(--spacing(1), env(safe-area-inset-bottom)) --spacing(1.5);
 
   > :first-child {
     height: var(--dock);
@@ -231,7 +245,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  gap: --spacing(0.5);
+  border-radius: var(--radius-tile);
   background: var(--color-panel);
+  padding: 3px;
 
   @variant block-tools {
     flex-direction: row;
@@ -247,6 +264,7 @@
   max-height: --spacing(20);
   align-items: center;
   justify-content: center;
+  border-radius: var(--radius-key);
   font-weight: 600;
 
   @variant block-tools {
@@ -254,11 +272,16 @@
   }
 }
 
-/* A button on the start screens. */
-@utility control {
-  min-height: --spacing(14);
-  background: var(--color-panel);
-  font-weight: 600;
+/* The one button on a start screen that moves the dancer on. */
+@utility main-button {
+  min-height: --spacing(15);
+  border-radius: var(--radius-main);
+  background: var(--color-action);
+  padding-inline: --spacing(4);
+  color: var(--color-action-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 /* The screens before a video is open: a heading at the top and the buttons at the bottom, clear of the phone's
@@ -284,13 +307,12 @@
   }
 }
 
-/* Big, tight lettering, for headings and the play button. */
+/* Big, tight lettering, for headings and numbers. */
 @utility shout {
-  font-family: var(--font-display);
-  font-stretch: 62%;
+  font-stretch: 80%;
   font-weight: 900;
-  letter-spacing: -0.01em;
-  line-height: 0.88;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
   white-space: nowrap;
 }
 
@@ -325,7 +347,7 @@ button {
 }
 
 button:active:not([aria-disabled="true"]) {
-  opacity: 0.8;
+  scale: 0.96;
 }
 
 /* The invisible slider over the speed line. Its thumb is as wide as the space beside the line, so the finger and
