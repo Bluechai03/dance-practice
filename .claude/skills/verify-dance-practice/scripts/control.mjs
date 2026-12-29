@@ -27,7 +27,10 @@ const usage = `control.mjs <command>
   click <button>             tap a button by its exact name
   tap-video                  tap the picture itself
   tap-filmstrip <percent>    tap the filmstrip this far across the part that shows
+  slide-speed <speed>        drag the fader along the speed line to a speed from 0.25 to 1
   filmstrip                  print how the filmstrip looks now
+  drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
+  loop                       print where the loop starts and ends
   see <text>                 wait until the text is on the screen
   gone <text>                wait until the text is not on the screen
   wait-video <state>         wait for playing, paused, ended or start
@@ -288,6 +291,16 @@ async function keepRunning(run) {
       const { x, y, width, height } = await page.getByTestId("filmstrip").boundingBox();
       await page.touchscreen.tap(x + (width * Number(percent)) / 100, y + height / 2);
     },
+    "slide-speed": async (speed) => {
+      const line = page.getByRole("slider", { name: "Slide to change the speed" });
+      const { x, y, width, height } = await line.boundingBox();
+      // The fader is 40 pixels wide, so its middle stops 20 pixels from either end.
+      const at = (value) => x + 20 + ((value - 0.25) / 0.75) * (width - 40);
+      await page.mouse.move(at(Number(await line.inputValue())), y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(at(Number(speed)), y + height / 2, { steps: 10 });
+      await page.mouse.up();
+    },
     filmstrip: async () => ({
       ...(await page.getByTestId("filmstrip").evaluate((element) => ({
         scrollable: element.scrollWidth > element.clientWidth + 1,
@@ -297,6 +310,21 @@ async function keepRunning(run) {
       }))),
       place: await page.getByRole("slider", { name: "Place in the video" }).getAttribute("aria-valuetext"),
     }),
+    "drag-loop": async (part, pixels) => {
+      const names = { start: "Loop start", end: "Loop end", whole: "Whole loop" };
+      if (!names[part]) throw new Error(`Use one of: ${Object.keys(names).join(", ")}`);
+      const { x, y, width, height } = await page.getByRole("slider", { name: names[part] }).boundingBox();
+      // The outer side of a handle, clear of the middle of the loop.
+      const from = x + width * { start: 0.25, end: 0.75, whole: 0.5 }[part];
+      await page.mouse.move(from, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from + Number(pixels), y + height / 2, { steps: 10 });
+      await page.mouse.up();
+    },
+    loop: async () => {
+      const whole = page.getByRole("slider", { name: "Whole loop" });
+      return (await whole.count()) ? whole.getAttribute("aria-valuetext") : null;
+    },
     see: async (text) => void (await page.getByText(text, { exact: true }).waitFor()),
     gone: async (text) => void (await page.getByText(text, { exact: true }).waitFor({ state: "hidden" })),
     "wait-video": async (name) => {

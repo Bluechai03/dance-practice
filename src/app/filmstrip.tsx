@@ -2,7 +2,10 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { clamp } from "@/lib/clamp";
+import { clock } from "@/lib/clock";
+import type { Loop } from "@/lib/loop";
 import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
+import { LoopBox } from "./loop-box";
 
 // How wide a second is, in pixels. Chosen on a real iPhone with the test page.
 const STARTING_ZOOM = 16;
@@ -14,19 +17,21 @@ const NARROWEST_PICTURE = 33;
 // Leaves the filmstrip where the dancer put it for a while before following the video again.
 const FOLLOW_AGAIN_AFTER = 2500;
 const SCROLL_STEP = 100;
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+// Room before the first picture and after the last one, so a loop's handles fit there too. In pixels.
+const ROOM = 28;
 
 type FilmstripProps = {
   video: RefObject<HTMLVideoElement | null>;
   videoUrl: string;
   duration: number;
   mirrored: boolean;
+  loop: Loop | null;
+  onLoopChange: (loop: Loop) => void;
 };
 
 // The video as a row of small pictures. Tap to jump to a moment, pinch or use the buttons to zoom.
-export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProps) {
+// The loop box lies on top of the pictures.
+export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const maker = useRef<PictureMaker | null>(null);
@@ -38,14 +43,18 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
   const [place, setPlace] = useState(0);
   const [pictures, setPictures] = useState<ReadonlyMap<number, string | null>>(new Map());
 
-  const widest = width / duration;
+  const widest = Math.max(1, width - 2 * ROOM) / duration;
   const closest = Math.max(CLOSEST_ZOOM, widest);
   const zoom = clamp(wantedZoom, widest, closest);
   const spacing = SPACINGS.find((seconds) => seconds * zoom >= NARROWEST_PICTURE) ?? SPACINGS[SPACINGS.length - 1];
 
+  // Where a moment is on the filmstrip, in pixels from its left edge, and back again.
+  const xOf = (moment: number) => ROOM + moment * zoom;
+  const momentAt = (x: number) => (x - ROOM) / zoom;
+
   // Only the pictures on the screen, and a few on either side, are made and drawn.
-  const from = Math.max(0, Math.floor((scrolled - SCROLL_STEP) / zoom / spacing));
-  const to = Math.min(Math.ceil(duration / spacing), Math.ceil((scrolled + width + 2 * SCROLL_STEP) / zoom / spacing));
+  const from = Math.max(0, Math.floor(momentAt(scrolled - SCROLL_STEP) / spacing));
+  const to = Math.min(Math.ceil(duration / spacing), Math.ceil(momentAt(scrolled + width + 2 * SCROLL_STEP) / spacing));
   const moments = width ? Array.from({ length: Math.max(0, to - from) }, (_, index) => (from + index) * spacing) : [];
   const nextMissing = moments.find((moment) => !pictures.has(moment));
 
@@ -82,7 +91,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
   const reveal = (seconds: number) => {
     const element = scroller.current;
     if (!element) return;
-    const x = seconds * zoom;
+    const x = xOf(seconds);
     if (x < element.scrollLeft || x > element.scrollLeft + element.clientWidth - 8) {
       element.scrollLeft = x - element.clientWidth * 0.15;
     }
@@ -91,7 +100,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
   const drawMarker = useEffectEvent(() => {
     const element = video.current;
     if (!element || !marker.current) return;
-    marker.current.style.transform = `translateX(${element.currentTime * zoom}px)`;
+    marker.current.style.transform = `translateX(${xOf(element.currentTime)}px)`;
     if (!element.paused && performance.now() - lastTouched.current > FOLLOW_AGAIN_AFTER) reveal(element.currentTime);
   });
 
@@ -114,7 +123,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
   // Zooms so that the moment at this point across the screen stays where it is.
   const zoomTo = (wanted: number, moment: number, across: number) => {
     const next = clamp(wanted, widest, closest);
-    const left = Math.max(0, moment * next - across);
+    const left = Math.max(0, ROOM + moment * next - across);
     scrollAfterZoom.current = left;
     setWantedZoom(next);
     setScrolled(Math.floor(left / SCROLL_STEP) * SCROLL_STEP);
@@ -131,9 +140,9 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
     if (!element) return;
     lastTouched.current = performance.now();
     // Keeps the marker in place when it's on the screen, or else the middle.
-    const markerAcross = (video.current?.currentTime ?? 0) * zoom - element.scrollLeft;
+    const markerAcross = xOf(video.current?.currentTime ?? 0) - element.scrollLeft;
     const across = markerAcross >= 0 && markerAcross <= width ? markerAcross : width / 2;
-    zoomTo(zoom * times, (element.scrollLeft + across) / zoom, across);
+    zoomTo(zoom * times, momentAt(element.scrollLeft + across), across);
   };
 
   const pinch = useRef<{ gap: number; zoom: number; moment: number } | null>(null);
@@ -152,7 +161,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
     if (pinch.current && event.type === "touchmove") {
       zoomTo((pinch.current.zoom * gap) / pinch.current.gap, pinch.current.moment, across);
     } else {
-      pinch.current = { gap, zoom, moment: (element.scrollLeft + across) / zoom };
+      pinch.current = { gap, zoom, moment: momentAt(element.scrollLeft + across) };
     }
   });
 
@@ -191,10 +200,10 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
     reveal(clamp(target, 0, duration));
   };
 
-  const zoomButton = "grid h-11 w-16 place-items-center bg-panel aria-disabled:text-ink/40";
+  const zoomButton = "grid h-11 w-16 place-items-center aria-disabled:text-ink/40";
 
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1">
       <div
         ref={scroller}
         data-testid="filmstrip"
@@ -202,34 +211,50 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
         onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollLeft / SCROLL_STEP) * SCROLL_STEP)}
       >
         <div
-          role="slider"
-          tabIndex={0}
-          aria-label="Place in the video"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(place)}
-          aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
-          className="relative h-22 overflow-hidden -outline-offset-3"
-          style={{ width: width ? duration * zoom : "100%" }}
-          onClick={(event) => jumpTo((event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)}
-          onKeyDown={onKeyDown}
+          className="relative h-22 overflow-hidden"
+          style={{ width: width ? duration * zoom + 2 * ROOM : "100%" }}
+          onClick={(event) => jumpTo(momentAt(event.clientX - event.currentTarget.getBoundingClientRect().left))}
         >
-          {moments.map((moment) => {
-            const picture = pictureFor(moment);
-            return (
-              picture && (
-                // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
-                <img
-                  key={moment}
-                  src={picture}
-                  alt=""
-                  draggable={false}
-                  className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
-                  style={{ left: moment * zoom, width: spacing * zoom + 1 }}
-                />
-              )
-            );
-          })}
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Place in the video"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(place)}
+            aria-valuetext={`${clock(place)} of ${clock(Math.round(duration))}`}
+            className="absolute inset-y-0 overflow-hidden -outline-offset-3"
+            style={{ left: ROOM, right: ROOM }}
+            onKeyDown={onKeyDown}
+          >
+            {moments.map((moment) => {
+              const picture = pictureFor(moment);
+              return (
+                picture && (
+                  // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
+                  <img
+                    key={moment}
+                    src={picture}
+                    alt=""
+                    draggable={false}
+                    className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
+                    style={{ left: moment * zoom, width: spacing * zoom + 1 }}
+                  />
+                )
+              );
+            })}
+          </div>
+          {loop && (
+            <LoopBox
+              video={video}
+              scroller={scroller}
+              loop={loop}
+              duration={duration}
+              xOf={xOf}
+              momentAt={momentAt}
+              onChange={onLoopChange}
+            />
+          )}
           <div
             ref={marker}
             data-testid="place-marker"
@@ -237,7 +262,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored }: FilmstripProp
           />
         </div>
       </div>
-      <div className="flex flex-col divide-y divide-page">
+      <div className="flex flex-col bg-panel">
         <button
           type="button"
           aria-label="Zoom in"

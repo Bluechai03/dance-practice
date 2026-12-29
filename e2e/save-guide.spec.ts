@@ -38,7 +38,7 @@ test("a file that can't be opened from the guide says so on the first screen", a
 
 test("Back returns to the first screen", async ({ page }) => {
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "Learn a dance, one move at a time" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Run it back" })).toBeVisible();
 });
 
 test("with the phone on its side, everything in the guide fits on the screen", async ({ page }) => {

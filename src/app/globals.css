@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
-/* Coral and black. The first screen is coral; practising is dark, so the dancer stands out. Corners are
-   square everywhere. */
+/* Black, with coral for the main button and the place in the video, and yellow for the loop. The controls are
+   on dark glass. Corners are square everywhere. */
 @theme {
   --color-page: #161616;
-  --color-panel: #2b2b2b;
+  --color-panel: rgb(255 255 255 / 0.12);
   --color-ink: #ffffff;
-  --color-quiet: #b8b8b8;
+  --color-quiet: rgb(255 255 255 / 0.8);
   --color-action: #ff5a3c;
   --color-action-ink: #161616;
   /* A setting that is switched on. */
   --color-on: #ffffff;
   --color-on-ink: #161616;
+  --color-loop: #ffd400;
   --color-focus: #ffffff;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-archivo), system-ui, sans-serif;
@@ -23,6 +24,33 @@
 /* A small phone, or any phone on its side. */
 @custom-variant short (@media (max-height: 620px));
 
+/* A pane of dark glass. It's dark enough to read white text on, whatever is behind it. It doesn't blur, because
+   the glow behind the controls is blurred already, and blurring twice is slow on a phone. */
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.25);
+  background: linear-gradient(rgb(255 255 255 / 0.1), transparent 6rem) rgb(22 22 22 / 0.6);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-page);
+  }
+}
+
+/* A glass pane that holds the buttons of a start screen. On a phone it reaches the screen's edges, like the
+   controls under a video. */
+@utility sheet {
+  @apply glass;
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  padding: --spacing(4);
+
+  @media (width < 40rem) and (orientation: portrait) {
+    margin-inline: --spacing(-4);
+    margin-bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom)));
+    border-width: 1px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
 /* A button on the practice screen. The narrow ones are all one width, so they line up in columns. */
 @utility control {
   min-height: --spacing(14);
@@ -30,8 +58,8 @@
   font-weight: 600;
 }
 
-/* The coral screens: a heading at the top and the buttons at the bottom, clear of the phone's edges. A phone
-   on its side has no height to spare, so they go next to each other. */
+/* The screens before a video is open: a heading at the top and the buttons at the bottom, clear of the phone's
+   edges. On a phone on its side and on a wide screen, they go next to each other. */
 @utility start-screen {
   display: flex;
   flex: 1;
@@ -42,7 +70,7 @@
   padding: max(1.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 
-  @media (max-height: 480px) {
+  @variant beside {
     flex-direction: row;
     padding-top: max(1rem, env(safe-area-inset-top));
 
@@ -53,17 +81,26 @@
   }
 }
 
-/* On the body, not the screen itself, so the colour also fills the phone's edges. */
-body:has([data-screen="start"]) {
-  --color-page: #ff5a3c;
-  --color-ink: #161616;
-  --color-quiet: #3d150c;
-  --color-action: #161616;
-  --color-action-ink: #ffffff;
-  --color-panel: #e84a2d;
-  --color-on: #161616;
-  --color-on-ink: #ffffff;
-  --color-focus: #161616;
+/* Big, tight lettering, for headings and the play button. */
+@utility shout {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 0.88;
+  white-space: nowrap;
+}
+
+/* A number of the count comes up from behind the glass. */
+@media (prefers-reduced-motion: no-preference) {
+  .count-in {
+    animation: count-in 0.18s ease-out backwards;
+  }
+}
+@keyframes count-in {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 :root {
@@ -86,4 +123,15 @@ button {
 
 button:active:not([aria-disabled="true"]) {
   opacity: 0.8;
+}
+
+/* The invisible slider over the speed line. Its thumb is as wide as the space beside the line, so the finger and
+   the fader stay together. */
+.speed-line,
+.speed-line::-webkit-slider-thumb {
+  -webkit-appearance: none;
+}
+.speed-line::-webkit-slider-thumb {
+  width: 40px;
+  height: 56px;
 }
