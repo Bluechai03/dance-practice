@@ -44,9 +44,24 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
     if (moving) moving.chosen = onMove(part, momentUnder(x) - moving.offset);
   };
 
+  const letGo = () => {
+    const now = drag.current;
+    drag.current = null;
+    if (!now?.moving) return;
+    justDragged.current = true;
+    const to = onEnd(now.part);
+    const element = video.current;
+    if (!element) return;
+    element.currentTime = to;
+    // Playing from the very end would start the video over.
+    if (now.moving.wasPlaying && to < element.duration) element.play().catch(() => {});
+  };
+
   const onPointerDown = (part: Part) => (event: PointerEvent<HTMLElement>) => {
+    // A second finger doesn't take over a drag. A new first finger means the last one has gone, unnoticed.
+    if (event.button !== 0 || (drag.current && !event.isPrimary)) return;
+    letGo();
     justDragged.current = false;
-    if (drag.current || event.button !== 0) return;
     // Keeps the drag going when the finger slides off.
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { part, finger: event.pointerId, startedAt: event.clientX, x: event.clientX, moving: null };
@@ -67,19 +82,6 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
     followFinger(now);
   };
 
-  const letGo = () => {
-    const now = drag.current;
-    drag.current = null;
-    if (!now?.moving) return;
-    justDragged.current = true;
-    const to = onEnd(now.part);
-    const element = video.current;
-    if (!element) return;
-    element.currentTime = to;
-    // Playing from the very end would start the video over.
-    if (now.moving.wasPlaying && to < element.duration) element.play().catch(() => {});
-  };
-
   const onPointerEnd = (event: PointerEvent) => {
     if (drag.current?.finger === event.pointerId) letGo();
   };
@@ -92,6 +94,13 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
     const element = video.current;
     const strip = scroller.current;
     if (!now?.moving || !element || !strip) return;
+
+    // A drag pauses the video, so if it plays, the drag is over, even if nobody said so.
+    if (!element.paused) {
+      drag.current = null;
+      onEnd(now.part);
+      return;
+    }
 
     const { left, right } = strip.getBoundingClientRect();
     const pastLeft = now.x < now.startedAt ? Math.max(0, left + EDGE - now.x) : 0;
@@ -107,9 +116,10 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
     }
   });
 
-  // A second finger means a pinch, so the drag stops where it is.
-  const onTouchStart = useEffectEvent((event: TouchEvent) => {
-    if (event.touches.length > 1) letGo();
+  // A second finger means a pinch, so the drag stops where it is. It also stops once no finger is left, because
+  // a phone doesn't always send the pointer event for that.
+  const onTouch = useEffectEvent((event: TouchEvent) => {
+    if (event.touches.length !== 1) letGo();
   });
 
   useEffect(() => {
@@ -118,11 +128,12 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
       frame = requestAnimationFrame(draw);
     });
     const strip = scroller.current;
-    const handle = (event: TouchEvent) => onTouchStart(event);
-    strip?.addEventListener("touchstart", handle);
+    const handle = (event: TouchEvent) => onTouch(event);
+    const types = ["touchstart", "touchend", "touchcancel"] as const;
+    for (const type of types) strip?.addEventListener(type, handle);
     return () => {
       cancelAnimationFrame(frame);
-      strip?.removeEventListener("touchstart", handle);
+      for (const type of types) strip?.removeEventListener(type, handle);
     };
   }, [scroller]);
 
@@ -134,6 +145,7 @@ export function useStripDrag<Part>({ video, scroller, momentAt, onStart, onMove,
       onPointerMove,
       onPointerUp: onPointerEnd,
       onPointerCancel: onPointerEnd,
+      onLostPointerCapture: onPointerEnd,
     }),
   };
 }
