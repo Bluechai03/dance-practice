@@ -46,14 +46,15 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="shout text-[min(24vw,12.5dvh)] beside:text-[min(20dvh,11vw)] outline-none"
+          className="shout text-[min(22vw,11dvh)] beside:text-[min(20dvh,11vw)] outline-none"
         >
           Save the <br />
           dance first
         </h1>
       </div>
 
-      <div className="flex w-full max-w-md flex-col gap-4 short:gap-3">
+      <div className="w-full max-w-md">
+        <div className="sheet flex flex-col gap-3 short:gap-2 short:py-2">
         <div className="flex">
           {apps.map(({ name }) => (
             <button
@@ -89,9 +90,10 @@ export function SaveGuide({ onBack, onPick }: SaveGuideProps) {
           ))}
         </div>
 
-        <button type="button" onClick={onPick} className="shout min-h-18 bg-action short:min-h-14 px-4 text-4xl text-action-ink">
+        <button type="button" onClick={onPick} className="shout min-h-16 bg-action short:min-h-14 px-4 text-4xl text-action-ink">
           Choose a video
         </button>
+        </div>
       </div>
     </div>
   );
@@ -101,7 +103,7 @@ function Step({ number, children }: { number: number; children: React.ReactNode 
   return (
     <li className="flex min-h-10 items-center gap-4 short:min-h-8">
       {/* The list already counts for a screen reader. */}
-      <span aria-hidden="true" className="shout w-8 text-5xl text-action short:text-3xl">
+      <span aria-hidden="true" className="shout w-8 text-5xl short:text-3xl">
         {number}
       </span>
       <span>{children}</span>

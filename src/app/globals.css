@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* Black, with coral for the main button and the place in the video, and yellow for the loop. Corners are
-   square everywhere. */
+/* Black, with coral for the main button and the place in the video, and yellow for the loop. The controls are
+   on dark glass. Corners are square everywhere. */
 @theme {
   --color-page: #161616;
-  --color-panel: #2b2b2b;
+  --color-panel: rgb(255 255 255 / 0.12);
   --color-ink: #ffffff;
-  --color-quiet: #b8b8b8;
+  --color-quiet: rgb(255 255 255 / 0.8);
   --color-action: #ff5a3c;
   --color-action-ink: #161616;
   /* A setting that is switched on. */
@@ -23,6 +23,32 @@
 
 /* A small phone, or any phone on its side. */
 @custom-variant short (@media (max-height: 620px));
+
+/* A pane of dark glass. It's dark enough to read white text on, whatever is behind it. */
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.25);
+  background: linear-gradient(rgb(255 255 255 / 0.1), transparent 6rem) rgb(22 22 22 / 0.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-page);
+  }
+}
+
+/* A glass pane that holds the buttons of a start screen. On a phone it reaches the screen's edges, like the
+   controls under a video. */
+@utility sheet {
+  @apply glass;
+  padding: --spacing(4);
+
+  @media (width < 40rem) and (orientation: portrait) {
+    margin-inline: --spacing(-4);
+    margin-bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom)));
+    border-width: 1px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
 
 /* A button on the practice screen. The narrow ones are all one width, so they line up in columns. */
 @utility control {
@@ -64,7 +90,7 @@
   white-space: nowrap;
 }
 
-/* A number of the count comes up from the button. */
+/* A number of the count comes up from behind the glass. */
 @media (prefers-reduced-motion: no-preference) {
   .count-in {
     animation: count-in 0.18s ease-out backwards;

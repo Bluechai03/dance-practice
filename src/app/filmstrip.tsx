@@ -200,10 +200,10 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
     reveal(clamp(target, 0, duration));
   };
 
-  const zoomButton = "grid h-11 w-16 place-items-center bg-panel aria-disabled:text-ink/40";
+  const zoomButton = "grid h-11 w-16 place-items-center aria-disabled:text-ink/40";
 
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1">
       <div
         ref={scroller}
         data-testid="filmstrip"
@@ -262,7 +262,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
           />
         </div>
       </div>
-      <div className="flex flex-col divide-y divide-page">
+      <div className="flex flex-col bg-panel">
         <button
           type="button"
           aria-label="Zoom in"

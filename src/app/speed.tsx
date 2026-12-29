@@ -17,10 +17,10 @@ const across = (speed: number) => `${((speed - SLOWEST) / (FULL - SLOWEST)) * 10
 // Slows the video down: slide the fader along the line, or use the buttons for small steps. At either end
 // a button stays focusable and does nothing, so a keyboard user doesn't lose their place.
 export function Speed({ speed, onChange }: SpeedProps) {
-  const button = "control shrink-0 aria-disabled:text-ink/40";
+  const button = "control shrink-0 bg-transparent -outline-offset-3 aria-disabled:text-ink/40";
 
   return (
-    <div role="group" aria-label="Speed controls" className="flex items-stretch gap-1">
+    <div role="group" aria-label="Speed controls" className="flex items-stretch bg-panel">
       <button
         type="button"
         aria-label="Slower"
@@ -30,13 +30,13 @@ export function Speed({ speed, onChange }: SpeedProps) {
       >
         −
       </button>
-      <div className="relative min-w-0 flex-1 bg-panel has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-focus">
+      <div className="relative min-w-0 flex-1 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-focus">
         <div className="absolute inset-x-5 top-5.5 h-1 bg-ink">
           {MARKS.map((mark) => (
             <span key={mark} className="absolute top-0 -ml-0.5 h-2 w-1 bg-ink" style={{ left: across(mark) }} />
           ))}
           <span
-            className="absolute -top-3 h-6 w-3.5 -translate-x-1/2 border-x-5 border-ink bg-action outline-3 outline-panel"
+            className="absolute -top-3 h-6 w-3.5 -translate-x-1/2 border-x-5 border-ink bg-action"
             style={{ left: across(speed) }}
           />
         </div>
@@ -67,7 +67,7 @@ export function Speed({ speed, onChange }: SpeedProps) {
         type="button"
         aria-disabled={speed === FULL}
         onClick={() => onChange(FULL)}
-        className={`${button} w-14 text-sm leading-tight`}
+        className={`${button} w-16 text-sm leading-tight`}
       >
         Full speed
       </button>

@@ -42,7 +42,7 @@ function End({ name, handle, loop, duration, onNudge }: EndProps) {
       aria-label={`${name} ${direction}`}
       aria-disabled={nudgeHandle(loop, handle, direction, duration)[handle] === loop[handle]}
       onClick={() => onNudge(handle, direction)}
-      className="control min-h-0 w-11 shrink-0 text-2xl -outline-offset-3 aria-disabled:text-ink/40"
+      className="control min-h-0 w-11 shrink-0 bg-transparent text-2xl -outline-offset-3 aria-disabled:text-ink/40"
     >
       {sign}
     </button>
@@ -52,7 +52,7 @@ function End({ name, handle, loop, duration, onNudge }: EndProps) {
     <div className="flex min-w-0 flex-1 bg-panel">
       {nudge("earlier", "−")}
       <div className="pointer-events-none relative z-1 flex min-w-0 flex-1 flex-col items-center justify-center font-display text-base leading-none [font-stretch:62%]">
-        <span className="text-quiet">{name}</span>
+        <span>{name}</span>
         <span className="text-lg leading-none short:text-base short:leading-none font-bold tabular-nums">{exactClock(loop[handle])}</span>
       </div>
       {nudge("later", "+")}

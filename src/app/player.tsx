@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { jumpBackTo, newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { Filmstrip } from "./filmstrip";
+import { Glow } from "./glow";
 import { LoopControls } from "./loop-controls";
 import { Speed } from "./speed";
 
@@ -80,6 +81,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
 
   return (
     <>
+      <Glow video={video} mirrored={mirrored} />
       <video
         ref={video}
         src={videoUrl}
@@ -108,7 +110,7 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
         }}
         onError={onFail}
       />
-      <div className="flex flex-col gap-1 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:pl-2 lg:w-md">
+      <div className="glass flex flex-col gap-1 border-x-0 border-b-0 pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] beside:w-88 beside:shrink-0 beside:justify-center beside:border-t-0 beside:border-l beside:pl-2 lg:w-md">
         {duration === null && <div className="h-35" />}
         {!!duration && (
           <>

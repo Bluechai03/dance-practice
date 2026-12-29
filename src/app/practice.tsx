@@ -38,7 +38,7 @@ export function Practice() {
   const pick = () => picker.current?.click();
 
   return (
-    <main className="flex h-dvh flex-col beside:flex-row">
+    <main className="relative isolate flex h-dvh flex-col beside:flex-row">
       {/* The bar around the page on a phone. */}
       <meta name="theme-color" content="#161616" />
       <input
@@ -67,7 +67,7 @@ export function Practice() {
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
       ) : (
         <div className="start-screen">
-          <h1 className="shout text-[min(36vw,19dvh)] beside:text-[min(32dvh,18vw)]">
+          <h1 className="shout text-[min(46vw,20.5dvh)] beside:text-[min(32dvh,18vw)]">
             Run it <br />
             back
           </h1>
@@ -77,8 +77,9 @@ export function Practice() {
                 That video can’t be opened. <span className="inline-block">Try another one.</span>
               </p>
             )}
-            <Count className="min-h-0 flex-1 max-sm:-mx-4" />
-            <button type="button" onClick={pick} className="shout min-h-18 shrink-0 max-sm:-mx-4 bg-action px-4 text-4xl text-action-ink">
+            <Count className="-mb-12 min-h-0 flex-1 max-sm:-mx-2 short:-mb-8" />
+            <div className="sheet relative flex shrink-0 flex-col pt-16! short:pt-11!">
+            <button type="button" onClick={pick} className="shout min-h-18 bg-action px-4 text-4xl text-action-ink">
               Choose a video
             </button>
             <p className="pt-3 text-quiet">
@@ -91,6 +92,7 @@ export function Practice() {
             >
               Save one from TikTok or Instagram
             </button>
+            </div>
           </div>
         </div>
       )}
