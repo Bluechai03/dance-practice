@@ -1,0 +1,34 @@
+# Loop
+
+A dancer turns on a loop, drags it around one move, and that move repeats until the loop is turned off.
+
+## Sub-features
+
+- `loop-on-off` adds a loop of 4 seconds at the current place, and removes it again.
+- `loop-drag` drags either handle, or the middle to move all of it. The video shows the moment being chosen.
+- `loop-repeat` goes back to the start of the loop as soon as its end is reached.
+- `loop-nudge` moves either end by 0.1 seconds with buttons.
+
+## How to get to it (user POV)
+
+- Open a video and choose `Loop`, under the filmstrip.
+- Drag the white handles or the box between them. The buttons beside `Loop` make small changes.
+
+## Driving it with control.mjs
+
+Preconditions:
+
+- `$C open`, `$C pick "Choose a video" e2e/samples/one-minute.webm` and `$C wait-video start` have just run.
+
+- **On.** Run `$C shot loop/off`, `$C click "Loop"`, `$C loop` and `$C shot loop/on`. The loop is `0:00.0 to 0:04.0`, and nothing else on the screen has moved.
+- **Drag.** Run `$C drag-loop whole 80`, `$C drag-loop end -30` and `$C loop` after each. The first keeps the length and the second changes only the end.
+- **Repeat.** Run `$C click "Play"`, then `$C video` several times over a few seconds. `seconds` stays inside the loop and `playing` stays `true`.
+- **Nudge.** Run `$C click "Start later"` and `$C loop`. The start is 0.1 seconds later.
+- **Off.** Run `$C click "Loop"`. `$C loop` prints `null`, and the video plays on past the old end.
+
+## Gotchas
+
+- The shortest loop is 1 second, so a handle stops there.
+- Playing from after the loop goes to its start. Playing from before it runs into it.
+- Letting go of a drag moves the video to the start of the loop. It plays on only if it was playing.
+- `drag-loop` uses a mouse. The browser tests use a finger, and a real iPhone has to confirm how it feels.

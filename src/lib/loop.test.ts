@@ -1,9 +1,24 @@
 import { describe, expect, test } from "vitest";
-import { isValidLoop, jumpBackTo, moveHandle, moveLoop, nudgeHandle } from "./loop";
+import { isValidLoop, jumpBackTo, moveHandle, moveLoop, newLoop, nudgeHandle } from "./loop";
 
 // A 20 second video with a loop from 5 to 9 seconds, unless a test says otherwise.
 const DURATION = 20;
 const loop = { start: 5, end: 9 };
+
+describe("a new loop", () => {
+  test("starts at the given moment, to the nearest tenth, and lasts 4 seconds", () => {
+    expect(newLoop(5, DURATION)).toEqual({ start: 5, end: 9 });
+    expect(newLoop(0.001, DURATION)).toEqual({ start: 0, end: 4 });
+  });
+
+  test("starts earlier when there isn't room for it at the end of the video", () => {
+    expect(newLoop(20, DURATION)).toEqual({ start: 16, end: 20 });
+  });
+
+  test("covers the whole of a video that's shorter than 4 seconds", () => {
+    expect(newLoop(2, 3)).toEqual({ start: 0, end: 3 });
+  });
+});
 
 describe("moving a handle", () => {
   test("moves the handle to where it's dragged, and leaves the other one alone", () => {
