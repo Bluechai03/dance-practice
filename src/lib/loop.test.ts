@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { moveHandle, nudgeHandle } from "./loop";
+import { moveHandle, moveLoop, nudgeHandle } from "./loop";
 
 // A 20 second video with a loop from 5 to 9 seconds, unless a test says otherwise.
 const DURATION = 20;
@@ -37,5 +37,17 @@ describe("nudging a handle", () => {
     expect(nudgeHandle({ start: 5, end: 20 }, "end", "later", DURATION)).toEqual({ start: 5, end: 20 });
     expect(nudgeHandle({ start: 5, end: 6 }, "start", "later", DURATION)).toEqual({ start: 5, end: 6 });
     expect(nudgeHandle({ start: 5, end: 6 }, "end", "earlier", DURATION)).toEqual({ start: 5, end: 6 });
+  });
+});
+
+describe("moving the whole loop", () => {
+  test("keeps its length", () => {
+    expect(moveLoop(loop, 10, DURATION)).toEqual({ start: 10, end: 14 });
+    expect(moveLoop(loop, 2, DURATION)).toEqual({ start: 2, end: 6 });
+  });
+
+  test("stops at the start and the end of the video, and still keeps its length", () => {
+    expect(moveLoop(loop, -3, DURATION)).toEqual({ start: 0, end: 4 });
+    expect(moveLoop(loop, 18, DURATION)).toEqual({ start: 16, end: 20 });
   });
 });

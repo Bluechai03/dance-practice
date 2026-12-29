@@ -22,3 +22,10 @@ export function nudgeHandle(loop: Loop, handle: Handle, direction: "earlier" | "
   const step = direction === "later" ? NUDGE : -NUDGE;
   return moveHandle(loop, handle, loop[handle] + step, duration);
 }
+
+/** The loop after all of it is dragged, so that it starts at a moment. Its length never changes. */
+export function moveLoop(loop: Loop, to: number, duration: number): Loop {
+  const length = loop.end - loop.start;
+  const start = clamp(to, 0, duration - length);
+  return { start, end: start + length };
+}
