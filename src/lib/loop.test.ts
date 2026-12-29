@@ -117,22 +117,27 @@ describe("a video shorter than 1 second", () => {
 
 describe("jumping back while playing", () => {
   test("goes to the loop's start when the loop's end is reached", () => {
-    expect(jumpBackTo(loop, 9)).toBe(5);
+    expect(jumpBackTo(loop, 9, DURATION)).toBe(5);
     // The video is checked many times a second, so it's usually found slightly past the end.
-    expect(jumpBackTo(loop, 9.02)).toBe(5);
-    expect(jumpBackTo({ start: 0, end: 4 }, 4)).toBe(0);
+    expect(jumpBackTo(loop, 9.02, DURATION)).toBe(5);
+    expect(jumpBackTo({ start: 0, end: 4 }, 4, DURATION)).toBe(0);
+  });
+
+  test("jumps a moment early when the loop ends with the video, before the video stops by itself", () => {
+    expect(jumpBackTo({ start: 16, end: 20 }, 19.92, DURATION)).toBe(16);
+    expect(jumpBackTo({ start: 16, end: 20 }, 19.8, DURATION)).toBeNull();
   });
 
   test("doesn't jump before that", () => {
-    expect(jumpBackTo(loop, 5)).toBeNull();
-    expect(jumpBackTo(loop, 8.99)).toBeNull();
+    expect(jumpBackTo(loop, 5, DURATION)).toBeNull();
+    expect(jumpBackTo(loop, 8.99, DURATION)).toBeNull();
   });
 
   test("lets the video play into the loop from before it", () => {
-    expect(jumpBackTo(loop, 2)).toBeNull();
+    expect(jumpBackTo(loop, 2, DURATION)).toBeNull();
   });
 
   test("goes to the loop's start from anywhere after it", () => {
-    expect(jumpBackTo(loop, 15)).toBe(5);
+    expect(jumpBackTo(loop, 15, DURATION)).toBe(5);
   });
 });

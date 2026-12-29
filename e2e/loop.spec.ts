@@ -269,3 +269,51 @@ test("the loop can be set from a keyboard", async ({ page }) => {
   await page.keyboard.press("PageUp");
   await expect(handle(page, "Whole loop")).toHaveAttribute("aria-valuetext", "0:01.0 to 0:02.0");
 });
+
+// Some videos stop a little before the length they give, and don't count as ended. The samples don't, so this
+// makes them: the video stays where it stopped until it's moved, as on an iPhone. `short` is by how many seconds.
+const stopEarly = (page: Page, short: number) =>
+  page.addInitScript((short) => {
+    const media = HTMLMediaElement.prototype;
+    const time = Object.getOwnPropertyDescriptor(media, "currentTime")!;
+    const ended = Object.getOwnPropertyDescriptor(media, "ended")!;
+    const play = media.play;
+    Object.defineProperty(media, "ended", { get: () => false });
+    Object.defineProperty(media, "currentTime", {
+      get() {
+        return Math.min(time.get!.call(this), this.duration - short || Infinity);
+      },
+      set(value) {
+        time.set!.call(this, value);
+      },
+    });
+    media.play = function () {
+      if (ended.get!.call(this) && !this.seeking) time.set!.call(this, this.duration - 0.01);
+      return play.call(this);
+    };
+  }, short);
+
+for (const short of [0.03, 0.4]) {
+  test(`a video that stops ${short} seconds early still loops at its end, and plays again without a loop`, async ({
+    page,
+  }) => {
+    await stopEarly(page, short);
+    await open(page, "vertical.webm");
+    await button(page, "Loop").click();
+    await drag(page, "Loop start", 400);
+    await watchJumps(page);
+    await button(page, "Play").click();
+    await expect.poll(async () => (await jumps(page)).length, { timeout: 8_000 }).toBeGreaterThan(1);
+    await expect(button(page, "Pause")).toBeVisible();
+
+    await button(page, "Loop").click();
+    await expect(button(page, "Play")).toBeVisible();
+    await button(page, "Play").click();
+
+    await expect(button(page, "Pause")).toBeVisible();
+    await expect.poll(() => placeInVideo(page)).toBeLessThan(2);
+    await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+    await button(page, "Pause").click();
+    await expect(button(page, "Play")).toBeVisible();
+  });
+}
