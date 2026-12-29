@@ -41,3 +41,8 @@ export function isValidLoop(loop: Loop, duration: number): boolean {
   const longEnough = length > 0 && length >= shortestLoop(duration) - ROUNDING;
   return insideVideo && longEnough;
 }
+
+/** Where playback should jump to now, or null to keep playing. 0 is a real answer: a loop can start there. */
+export function jumpBackTo(loop: Loop, playhead: number): number | null {
+  return playhead >= loop.end ? loop.start : null;
+}
