@@ -101,7 +101,11 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   const toggleLoop = () => {
     // In the original, this brings back the loop that was there.
     if (loop) setLoop(null);
-    else setLoop(chosenLoop ?? newLoop(video.current?.currentTime ?? 0, duration ?? 0));
+    // Until the video has opened, there's nothing to loop yet.
+    else if (duration !== null) {
+      // Without a known length, the loop takes its full 4 seconds. If the video ends sooner, it repeats from there.
+      setLoop(chosenLoop ?? newLoop(video.current?.currentTime ?? 0, duration || Infinity));
+    }
   };
 
   const nudge = (handle: Handle, direction: "earlier" | "later") => {
@@ -192,6 +196,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             label="Loop"
             title="Repeat one move"
             aria-pressed={loop !== null}
+            aria-disabled={duration === null}
             onClick={toggleLoop}
             className="aria-pressed:bg-loop aria-pressed:text-on-ink"
           />
