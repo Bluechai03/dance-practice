@@ -200,7 +200,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             aria-pressed={loop !== null}
             aria-disabled={duration === null}
             onClick={toggleLoop}
-            className="aria-pressed:bg-loop aria-pressed:text-on-ink"
+            className="aria-disabled:text-ink/40 aria-pressed:bg-loop aria-pressed:text-on-ink"
           />
         </div>
         <QuickSpeeds
