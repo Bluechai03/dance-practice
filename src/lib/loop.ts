@@ -10,6 +10,8 @@ export type Handle = "start" | "end";
 
 const NUDGE = 0.1;
 const NEW_LOOP = 4;
+// About three pictures of a video.
+const BEFORE_THE_END = 0.1;
 // Computers can't store most decimals exactly: 8.7 - 7.7 comes out as 0.9999999999999991, not 1.
 const ROUNDING = 0.001;
 
@@ -51,7 +53,10 @@ export function isValidLoop(loop: Loop, duration: number): boolean {
   return insideVideo && longEnough;
 }
 
-/** Where playback should jump to now, or null to keep playing. 0 is a real answer: a loop can start there. */
-export function jumpBackTo(loop: Loop, playhead: number): number | null {
-  return playhead >= loop.end ? loop.start : null;
+/**
+ * Where playback should jump to now, or null to keep playing. 0 is a real answer: a loop can start there.
+ * A loop at the very end of the video jumps a moment early, because a video that reaches its end stops.
+ */
+export function jumpBackTo(loop: Loop, playhead: number, duration: number): number | null {
+  return playhead >= Math.min(loop.end, duration - BEFORE_THE_END) ? loop.start : null;
 }
