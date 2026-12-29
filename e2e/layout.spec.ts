@@ -202,3 +202,30 @@ test("nothing on the practice screen is blurred by CSS, which would be done agai
     await button(page, view).click();
   }
 });
+
+test("with the controls hidden, nothing but the video is drawn", async ({ page }) => {
+  // Copying a picture out of a playing video is slow on some computers, and makes the video stutter.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    Object.assign(window, { copies: 0 });
+    CanvasRenderingContext2D.prototype.drawImage = function (...what: unknown[]) {
+      if (what[0] instanceof HTMLVideoElement) (window as unknown as { copies: number }).copies += 1;
+      return Reflect.apply(draw, this, what);
+    };
+  });
+  const copies = () => page.evaluate(() => (window as unknown as { copies: number }).copies);
+  await open(page, "one-minute.webm");
+  await button(page, "Play").click();
+
+  await button(page, "Hide controls").click();
+  await expect(button(page, "Show controls")).toBeVisible();
+  // A picture for the filmstrip may still be on its way.
+  await page.waitForTimeout(800);
+  const before = await copies();
+  await page.waitForTimeout(1000);
+  expect(await isPlaying(page)).toBe(true);
+  expect(await copies()).toBe(before);
+
+  await button(page, "Show controls").click();
+  await expect.poll(copies).toBeGreaterThan(before + 5);
+});

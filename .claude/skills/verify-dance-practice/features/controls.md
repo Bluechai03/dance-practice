@@ -7,7 +7,7 @@ The controls stand beside a tall video in space it doesn't need, so they don't c
 - `controls-beside` keeps every control but those two off the picture, and gives the picture most of the screen.
 - `controls-under` puts them under a wide video, which is bigger that way.
 - `controls-float` shows the two floating buttons with their names, and only their icons while the video plays.
-- `controls-hide` hides all but the floating ones. Speed, mirror and loop carry on, and tapping the video still plays and pauses.
+- `controls-hide` hides all but the floating ones, on plain black instead of the glow, so nothing slows the video down. Speed, mirror and loop carry on, and tapping the video still plays and pauses.
 - `controls-original` shows the video at full speed, not mirrored and without the loop, and then brings the settings back. It works with the controls hidden too.
 
 ## How to get to it (user POV)

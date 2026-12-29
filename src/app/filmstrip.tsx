@@ -37,6 +37,8 @@ type FilmstripProps = {
   duration: number;
   mirrored: boolean;
   loop: Loop | null;
+  // Nothing is drawn while it can't be seen.
+  hidden: boolean;
   onLoopChange: (loop: Loop) => void;
   // Shown under the pictures, which make room for it.
   children?: ReactNode;
@@ -46,7 +48,7 @@ type FilmstripProps = {
 // and pinch or use the buttons to zoom.
 // The loop box lies on top of the pictures. A picture stands for a second or more, and a dancer moves a lot in
 // that time, so the one under the marker shows the video itself, live.
-export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange, children }: FilmstripProps) {
+export function Filmstrip({ video, videoUrl, duration, mirrored, loop, hidden, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const markerGrab = useRef<HTMLDivElement>(null);
@@ -101,11 +103,11 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
   }, [videoUrl]);
 
   useEffect(() => {
-    if (nextMissing === undefined) return;
+    if (hidden || nextMissing === undefined) return;
     maker.current?.at(nextMissing).then((picture) => {
       setPictures((before) => (before.has(nextMissing) ? before : new Map(before).set(nextMissing, picture)));
     });
-  }, [nextMissing]);
+  }, [hidden, nextMissing]);
 
   useEffect(() => {
     const element = scroller.current;
@@ -140,7 +142,7 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
   const drawLive = useEffectEvent((now: number) => {
     const element = video.current;
     const canvas = live.current;
-    if (!element || !canvas || element.readyState < 2 || !element.videoWidth) return;
+    if (hidden || !element || !canvas || element.readyState < 2 || !element.videoWidth) return;
     const time = element.currentTime;
     const start = Math.floor(Math.min(time, duration - 0.001) / spacing) * spacing;
     canvas.style.left = `${start * zoom}px`;

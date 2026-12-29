@@ -17,24 +17,24 @@ export type PictureMaker = {
 // Resolves when the browser has a new picture ready to draw. A seek can finish a moment before that,
 // and drawing too early gives a black or an old picture. The browser may also still announce the old picture
 // first, so only one from the right moment counts. Nothing new comes when the seek lands on the picture that is
-// already there, and some browsers announce nothing at all, so the wait has an end.
-const newPicture = (video: HTMLVideoElement, seconds: number, arrived: Promise<void>) =>
+// already there, and some browsers announce nothing at all, so the wait has an end. `browser` is shared by all
+// pictures: one that has announced a picture before gets the long wait, because when it's busy, it's just late.
+const newPicture = (video: HTMLVideoElement, seconds: number, arrived: Promise<void>, browser: { announces: boolean }) =>
   new Promise<void>((resolve) => {
     let waiting = true;
-    let announces = false;
     const done = () => {
       waiting = false;
       resolve();
     };
     const listen = () =>
       video.requestVideoFrameCallback((_, { mediaTime }) => {
-        announces = true;
+        browser.announces = true;
         if (Math.abs(mediaTime - seconds) < CLOSE_ENOUGH) done();
         else if (waiting) listen();
       });
     if ("requestVideoFrameCallback" in video) listen();
     arrived.then(() =>
-      setTimeout(() => (announces ? setTimeout(done, LONG_PICTURE_WAIT - PICTURE_WAIT) : done()), PICTURE_WAIT),
+      setTimeout(() => (browser.announces ? setTimeout(done, LONG_PICTURE_WAIT - PICTURE_WAIT) : done()), PICTURE_WAIT),
     );
   });
 
@@ -55,6 +55,7 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
   const video = document.createElement("video");
   const canvas = document.createElement("canvas");
   const made = new Map<number, Promise<string | null>>();
+  const browser = { announces: false };
   let closed = false;
 
   const open = async () => {
@@ -72,7 +73,7 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
   const make = async (seconds: number) => {
     if (closed) return null;
     const arrived = once(video, "seeked");
-    const drawable = newPicture(video, seconds, arrived);
+    const drawable = newPicture(video, seconds, arrived, browser);
     video.currentTime = seconds;
     await arrived;
     await drawable;
