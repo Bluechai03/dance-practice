@@ -472,3 +472,75 @@ for (const [how, lost] of [
     await letGo();
   });
 }
+
+// Two fingers, always as far apart, sliding to the left.
+const slideTwoFingers = async (page: Page, by: number) => {
+  const view = (await scroller(page).boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const fingers = (x: number) => [
+    { x: x - 20, y: view.y + 20, id: 0 },
+    { x: x + 20, y: view.y + 20, id: 1 },
+  ];
+  const from = view.x + view.width - 25;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(from) });
+  for (let move = 1; move <= 10; move += 1) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(from - (by * move) / 10) });
+    await page.waitForTimeout(16);
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+
+// How many pixels of the part on the screen have no picture.
+const pixelsWithoutPicture = (page: Page) =>
+  scroller(page).evaluate((element) => {
+    const view = element.getBoundingClientRect();
+    const whole = element.querySelector('[role="slider"]')!.getBoundingClientRect();
+    const shown = [...element.querySelectorAll("img")].map((image) => image.getBoundingClientRect());
+    let missing = 0;
+    for (let x = Math.max(view.left, whole.left) + 1; x < Math.min(view.right, whole.right) - 1; x += 1) {
+      if (!shown.some(({ left, right }) => left <= x && x <= right)) missing += 1;
+    }
+    return missing;
+  });
+
+for (const [name, zoomButton] of [
+  ["in", "Zoom in"],
+  ["out", "Zoom out"],
+] as const) {
+  test(`sliding two fingers while zoomed all the way ${name} leaves no picture out`, async ({ page }) => {
+    await pickVideo(page, sample("one-minute.webm"));
+    await expect(pictures(page).first()).toBeVisible();
+    const zoom = page.getByRole("button", { name: zoomButton });
+    while ((await zoom.getAttribute("aria-disabled")) !== "true") await zoom.click();
+    await expect.poll(() => pixelsWithoutPicture(page)).toBe(0);
+
+    await slideTwoFingers(page, 270);
+
+    await page.waitForTimeout(300);
+    expect(await pixelsWithoutPicture(page)).toBe(0);
+    // Zoomed in, it goes along with the fingers, as when zooming.
+    const scrolled = await scroller(page).evaluate((element) => element.scrollLeft);
+    if (name === "in") expect(Math.abs(scrolled - 270)).toBeLessThan(30);
+    else expect(scrolled).toBe(0);
+  });
+}
+
+test("on a laptop, the filmstrip can be scrolled while the video plays, and follows it again later", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  await page.goto("/");
+  await pickVideo(page, sample("one-minute.webm"));
+  await expect(pictures(page).first()).toBeVisible();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+  await scroller(page).hover();
+  const scrolled = () => scroller(page).evaluate((element) => element.scrollLeft);
+
+  for (let turn = 0; turn < 4; turn += 1) {
+    await page.mouse.wheel(100, 0);
+    await page.waitForTimeout(100);
+  }
+
+  expect(await scrolled()).toBeGreaterThan(350);
+  await expect.poll(scrolled, { timeout: 6_000 }).toBeLessThan(200);
+  await page.close();
+});

@@ -67,6 +67,7 @@ Sample videos. The first two are about 4 seconds long:
 - `e2e/samples/vertical.webm`, 180x320.
 - `e2e/samples/horizontal-no-sound.webm`, 320x180.
 - `e2e/samples/one-minute.webm`, 90x160 and 60 seconds long: red, then green from 20 seconds, then blue from 40.
+- `e2e/samples/no-length.webm`, 180x320 and about 6 seconds, doesn't give its length.
 - `.claude/skills/verify-dance-practice/samples/not-a-video.mp4` is text, for the failure message.
 
 ## Evidence

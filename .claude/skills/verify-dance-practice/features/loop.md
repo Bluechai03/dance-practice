@@ -4,7 +4,7 @@ A dancer turns on a loop, drags it around one move, and that move repeats until 
 
 ## Sub-features
 
-- `loop-on-off` adds a loop of 4 seconds at the current place, and removes it again.
+- `loop-on-off` adds a loop of 4 seconds at the current place, and removes it again. Turning it on once more brings back the loop that was set.
 - `loop-drag` drags either handle, or the middle to move all of it. The video shows the moment being chosen.
 - `loop-repeat` goes back to the start of the loop as soon as its end is reached.
 - `loop-nudge` moves either end by 0.1 seconds with buttons.
@@ -25,10 +25,12 @@ Preconditions:
 - **Repeat.** Run `$C click "Play"`, then `$C video` several times over a few seconds. `seconds` stays inside the loop and `playing` stays `true`.
 - **At the end of the video.** Pick `e2e/samples/vertical.webm` with `Change video`, then run `$C click "Loop"`, `$C click "Play"` and `$C video` over 10 seconds. `playing` stays `true`. Turn the loop off, run `$C wait-video ended`, and `$C click "Play"` starts from the beginning.
 - **Nudge.** Run `$C click "Start later"` and `$C loop`. The start is 0.1 seconds later.
-- **Off.** Run `$C click "Loop"`. `$C loop` prints `null`, and the video plays on past the old end.
+- **Off.** Run `$C click "Loop"`. `$C loop` prints `null`, and the video plays on past the old end. Click `Loop` again and `$C loop` prints the loop from before.
 
 ## Gotchas
 
+- A tap beside the loop goes to that moment, also where a handle can be grabbed.
+- `e2e/samples/no-length.webm` gives no length, so it has no filmstrip. `Loop` then repeats 4 seconds from the current place, and `$C loop` can't read it. Use `$C video`.
 - The shortest loop is 1 second, so a handle stops there.
 - Playing from after the loop goes to its start. Playing from before it runs into it.
 - Letting go of a drag moves the video to the start of the loop. It plays on only if it was playing.

@@ -17,28 +17,32 @@ const WIDE = 0.85;
 type PlayerProps = {
   videoUrl: string;
   playing: boolean;
+  // Another video was picked and can't be opened, so this one stays.
+  pickFailed: boolean;
   onPlayingChange: (playing: boolean) => void;
   onFail: () => void;
   onPickAnother: () => void;
 };
 
 // Shows one video in full, inside the page, and plays it: play and pause, a filmstrip to
-// find a moment, a loop to repeat a move, mirror, and speed. Nothing covers the video. Where the controls
+// find a moment, a loop to repeat a move, mirror, and speed. Only a short message ever covers the video. Where the controls
 // go is decided by the `practice` grid in globals.css.
-export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
+export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
   const [chosenMirrored, setChosenMirrored] = useState(false);
   const [chosenSpeed, setChosenSpeed] = useState(1);
-  // Null while the whole video plays.
+  // Kept while the loop is off, so turning it on brings it back. Null until the first one.
   const [chosenLoop, setChosenLoop] = useState<Loop | null>(null);
+  const [looping, setLooping] = useState(false);
   const [original, setOriginal] = useState(false);
-  const changed = chosenMirrored || chosenSpeed !== 1 || chosenLoop !== null;
+  const changed = chosenMirrored || chosenSpeed !== 1 || looping;
 
   // What the video does now.
   const mirrored = chosenMirrored && !original;
   const speed = original ? 1 : chosenSpeed;
-  const loop = original ? null : chosenLoop;
+  // Null while the whole video plays.
+  const loop = looping && !original ? chosenLoop : null;
 
   // Using a control means the dancer wants their own settings again.
   const setMirrored = (value: boolean) => {
@@ -49,8 +53,9 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
     setChosenSpeed(value);
     setOriginal(false);
   };
-  const setLoop = (value: Loop | null) => {
+  const setLoop = (value: Loop) => {
     setChosenLoop(value);
+    setLooping(true);
     setOriginal(false);
   };
 
@@ -97,9 +102,12 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
   }, []);
 
   const toggleLoop = () => {
-    // In the original, this brings back the loop that was there.
-    if (loop) setLoop(null);
-    else setLoop(chosenLoop ?? newLoop(video.current?.currentTime ?? 0, duration ?? 0));
+    if (loop) setLooping(false);
+    // Until the video has opened, there's nothing to loop yet.
+    else if (duration !== null) {
+      // Without a known length, the loop takes its full 4 seconds. If the video ends sooner, it repeats from there.
+      setLoop(chosenLoop ?? newLoop(video.current?.currentTime ?? 0, duration || Infinity));
+    }
   };
 
   const nudge = (handle: Handle, direction: "earlier" | "later") => {
@@ -167,6 +175,14 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
           onClick={() => setControlsHidden(!controlsHidden)}
         />
       </div>
+      {pickFailed && (
+        <p
+          role="alert"
+          className="pointer-events-none z-1 m-3 self-end justify-self-center rounded-tile bg-page/90 px-4 py-3 text-center font-semibold [grid-area:video]"
+        >
+          That video can’t be opened. <span className="inline-block">Try another one.</span>
+        </p>
+      )}
       <div className="tools">
         <div className="tool-group flex-3 block-tools:flex-none">
           <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
@@ -182,8 +198,9 @@ export function Player({ videoUrl, playing, onPlayingChange, onFail, onPickAnoth
             label="Loop"
             title="Repeat one move"
             aria-pressed={loop !== null}
+            aria-disabled={duration === null}
             onClick={toggleLoop}
-            className="aria-pressed:bg-loop aria-pressed:text-on-ink"
+            className="aria-disabled:text-ink/40 aria-pressed:bg-loop aria-pressed:text-on-ink"
           />
         </div>
         <QuickSpeeds

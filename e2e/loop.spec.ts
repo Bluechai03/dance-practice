@@ -385,3 +385,81 @@ test("a video that freezes at its end goes back to the loop, or shows Play and s
   await expect(button(page, "Pause")).toBeVisible();
   await expect.poll(() => placeInVideo(page)).toBeLessThan(2);
 });
+
+for (const [name, side] of [
+  ["before", -1],
+  ["after", 1],
+] as const) {
+  test(`a tap just ${name} the loop goes there and leaves the loop alone`, async ({ page }) => {
+    await open(page, "one-minute.webm");
+    const view = (await page.getByTestId("filmstrip").boundingBox())!;
+    await page.touchscreen.tap(view.x + view.width / 2, view.y + 40);
+    await button(page, "Loop").click();
+    const loop = await loopOf(page);
+    const { x, y, width } = (await box(page).boundingBox())!;
+    const second = await pixelsPerSecond(page);
+
+    await page.touchscreen.tap((side < 0 ? x : x + width) + side * second, y + 20);
+
+    const expected = side < 0 ? loop.start - 1 : loop.end + 1;
+    await expect.poll(async () => Math.abs((await placeInVideo(page)) - expected)).toBeLessThan(0.2);
+    expect(await loopOf(page)).toEqual(loop);
+  });
+}
+
+test("turning the loop off and on brings back the loop that was set", async ({ page }) => {
+  await open(page, "one-minute.webm");
+  await button(page, "Loop").click();
+  await drag(page, "Whole loop", 60);
+  await drag(page, "Loop end", -20);
+  const loop = await loopOf(page);
+
+  await button(page, "Loop").click();
+  await expect(box(page)).toHaveCount(0);
+  await expect(button(page, "Original")).toHaveCount(0);
+  await button(page, "Loop").click();
+
+  expect(await loopOf(page)).toEqual(loop);
+});
+
+test("a video that doesn't give its length can be looped too", async ({ page }) => {
+  await page.goto("/");
+  await pickVideo(page, sample("no-length.webm"));
+  await button(page, "Play").click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.6);
+  await button(page, "Loop").click();
+  const start = await placeInVideo(page);
+  await watchJumps(page);
+
+  await expect.poll(async () => (await jumps(page)).length, { timeout: 10_000 }).toBeGreaterThan(0);
+  const [first] = await jumps(page);
+  expect(first.from).toBeGreaterThan(start + 3.5);
+  expect(Math.abs(first.to - start)).toBeLessThan(0.4);
+});
+
+test("the loop can't be turned on before the video has opened", async ({ page }) => {
+  // Holds back the news that the video has opened, as a slow phone does. The filmstrip's own copy is left alone.
+  await page.addInitScript(() => {
+    let held = false;
+    window.addEventListener(
+      "loadedmetadata",
+      (event) => {
+        const video = event.target as HTMLVideoElement;
+        if (held || !video.isConnected) return;
+        held = true;
+        event.stopImmediatePropagation();
+        Object.assign(window, { sayOpened: () => video.dispatchEvent(new Event("loadedmetadata")) });
+      },
+      true,
+    );
+  });
+  await page.goto("/");
+  await pickVideo(page, sample("one-minute.webm"));
+  await button(page, "Loop").click({ force: true });
+  await page.evaluate(() => (window as unknown as { sayOpened: () => void }).sayOpened());
+  await expect(page.getByTestId("filmstrip")).toBeVisible();
+  await expect(box(page)).toHaveCount(0);
+
+  await button(page, "Loop").click();
+  expect(await loopOf(page)).toEqual({ start: 0, end: 4 });
+});

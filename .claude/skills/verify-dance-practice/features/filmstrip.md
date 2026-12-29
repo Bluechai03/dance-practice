@@ -38,4 +38,4 @@ Preconditions:
 - A drag pauses the video, which plays on afterwards if it was playing. Dragged to the very end, it stays paused.
 - Pictures arrive one at a time. Run `$C filmstrip` again if some are missing.
 - `Zoom out` stops answering once the whole video shows, so `click` then fails.
-- The script can't pinch or scroll. The browser tests cover pinching, and a real iPhone has to confirm it.
+- The script can't pinch or scroll. The browser tests cover pinching and a laptop's wheel, and a real iPhone has to confirm it.
