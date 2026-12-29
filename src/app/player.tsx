@@ -134,7 +134,8 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
       onKeyDown={(event) => event.key === "Escape" && setControlsHidden(false)}
       style={shape === null ? undefined : ({ "--shape": shape } as CSSProperties)}
     >
-      <Glow video={video} mirrored={mirrored} />
+      {/* With the controls hidden, nothing but the video is drawn, so a slow computer can keep up with it. */}
+      {!controlsHidden && <Glow video={video} mirrored={mirrored} />}
       <video
         ref={video}
         src={videoUrl}
@@ -226,6 +227,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
               duration={duration}
               mirrored={mirrored}
               loop={loop}
+              hidden={controlsHidden}
               onLoopChange={setLoop}
             >
               {loop && <LoopEnds loop={loop} duration={duration} onNudge={nudge} />}
