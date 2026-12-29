@@ -187,3 +187,18 @@ test("Original shows the video as it was made, and a second tap brings the setti
   await expect(original).toHaveAttribute("aria-pressed", "false");
   expect(await now()).toEqual({ speed: 0.5, mirrored: true });
 });
+
+// On a large screen, one such blur made the browser draw a third of the frames, and the video stuttered.
+test("nothing on the practice screen is blurred by CSS, which would be done again for every frame", async ({ page }) => {
+  await open(page, "vertical.webm");
+  for (const view of ["Hide controls", "Show controls"]) {
+    const blurred = await page.locator("main, main *").evaluateAll((elements) =>
+      elements
+        .map((element) => getComputedStyle(element))
+        .map((style) => `${style.filter} ${style.backdropFilter}`)
+        .filter((filters) => filters.includes("blur")),
+    );
+    expect(blurred).toEqual([]);
+    await button(page, view).click();
+  }
+});

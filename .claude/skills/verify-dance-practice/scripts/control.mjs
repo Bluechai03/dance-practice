@@ -35,10 +35,12 @@ const usage = `control.mjs <command>
   loop                       print where the loop starts and ends
   leave                      put the browser in the background
   come-back [frozen]         return to it, with a video that no longer moves if "frozen"
+  screen-size <w> <h>        change the size of the screen, such as 1440 800 for a laptop
   see <text>                 wait until the text is on the screen
   gone <text>                wait until the text is not on the screen
   wait-video <state>         wait for playing, paused, ended or start
   video                      print what the video is doing now
+  smoothness                 watch the playing video for 2 seconds, and print how many frames were drawn
   screen-lock                print whether the app is asking the phone to stay awake
   network                    print every request that could carry data out
   shot <feature>/<name>      save a screenshot, the accessibility tree and the state as evidence
@@ -414,6 +416,29 @@ async function keepRunning(run) {
       throw new Error(`The video never reached "${name}". It was ${JSON.stringify(state)}`);
     },
     video: videoState,
+    smoothness: async () => {
+      if (!(await videoState())?.playing) throw new Error("Play the video first");
+      return video.evaluate(
+        (element) =>
+          new Promise((resolve) => {
+            const before = element.getVideoPlaybackQuality();
+            const start = performance.now();
+            let frames = 0;
+            requestAnimationFrame(function count(now) {
+              frames += 1;
+              if (now - start < 2000) return void requestAnimationFrame(count);
+              const after = element.getVideoPlaybackQuality();
+              resolve({
+                screenFramesPerSecond: Math.round((frames * 1000) / (now - start)),
+                videoFrames: after.totalVideoFrames - before.totalVideoFrames,
+                dropped: after.droppedVideoFrames - before.droppedVideoFrames,
+              });
+            });
+          }),
+      );
+    },
+    "screen-size": async (width, height) =>
+      void (await page.setViewportSize({ width: Number(width), height: Number(height) })),
     "screen-lock": screenLock,
     network: async () => ({ outgoing }),
     shot: async (name) => {

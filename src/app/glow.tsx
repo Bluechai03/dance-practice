@@ -6,6 +6,22 @@ import { useEffect, useRef, type RefObject } from "react";
 const EVERY = 100;
 // Some browsers have the new picture ready only a moment after a paused video has moved.
 const KEEP_DRAWING_FOR = 600;
+// How far each round of blurring reaches, in pixels of the small picture.
+const BLUR_ROUNDS = [1, 2, 3];
+
+// Lays the picture over itself, a little to each side, so that every pixel ends up as a mix of those around it.
+// CSS can blur too, but it does so again for every new frame on the screen, and on a large screen the video then
+// stutters.
+const blur = (context: CanvasRenderingContext2D) => {
+  const { canvas } = context;
+  for (const reach of BLUR_ROUNDS) {
+    for (const [x, y] of [[reach, 0], [-reach, 0], [0, reach], [0, -reach]]) {
+      context.globalAlpha = 0.4;
+      context.drawImage(canvas, x, y);
+    }
+  }
+  context.globalAlpha = 1;
+};
 
 type GlowProps = {
   video: RefObject<HTMLVideoElement | null>;
@@ -30,18 +46,18 @@ export function Glow({ video, mirrored }: GlowProps) {
       // A video that stands still needs no new glow.
       if (performance.now() - movedAt > KEEP_DRAWING_FOR) return;
       context.drawImage(element, 0, 0, context.canvas.width, context.canvas.height);
+      blur(context);
     }, EVERY);
     return () => clearInterval(timer);
   }, [video]);
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-1 overflow-hidden">
-      {/* Blurred small and then enlarged, which is far less work than blurring the whole screen. */}
       <canvas
         ref={canvas}
         width={18}
         height={32}
-        className={`absolute top-1/2 left-1/2 h-1/8 w-1/8 -translate-1/2 scale-y-1000 blur-[5px] brightness-75 saturate-150 ${mirrored ? "-scale-x-1000" : "scale-x-1000"}`}
+        className={`size-full brightness-75 saturate-150 ${mirrored ? "-scale-x-100" : ""}`}
       />
     </div>
   );

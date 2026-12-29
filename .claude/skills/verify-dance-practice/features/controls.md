@@ -27,10 +27,11 @@ Preconditions:
 - **Still active.** Run `$C tap-video`, `$C wait-video playing` and `$C video` several times over 10 seconds. `speed` is `0.5`, `mirrored` is `true`, and `playing` stays `true` past the end, because the loop repeats. In `$C shot controls/playing` the floating buttons are only icons.
 - **Show.** Run `$C click "Show controls"` and `$C shot controls/back`. The settings are still marked.
 - **Original.** Run `$C click "Original"`, `$C video`, `$C loop` and `$C shot controls/original`. `speed` is `1`, `mirrored` is `false` and the loop is `null`. Click it again and all three are back. Do the same after `Hide controls`.
+- **Smooth on a large screen.** Run `$C open`, `$C screen-size 1440 800`, `$C pick "Choose a video" e2e/samples/one-minute.webm`, `$C click "Play"`, `$C wait-video playing` and `$C smoothness`, then `$C click "Hide controls"` and `$C smoothness` again. `screenFramesPerSecond` is close to 60 both times. Go back with `$C screen-size 390 664`.
 - **Wide video.** Run `$C pick "Change video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start`, `$C layout` and `$C shot controls/wide`. The picture is as wide as the screen and `overPicture` is empty, because the floating buttons fit above it.
 
 ## Gotchas
 
 - `Original` isn't there until a setting has changed.
 - After `Hide controls`, nothing may land where that button was, or a double tap presses it. That is why `Original` has the other corner.
-- The script runs at one phone size. The browser tests cover a small phone, a phone on its side and a laptop.
+- The script starts at one phone size. The browser tests cover a small phone, a phone on its side and a laptop.
