@@ -305,9 +305,13 @@ test("the picture under the marker shows what the video shows, while playing, pa
   await expect.poll(behind).toBeLessThan(0.01);
 });
 
-test("a picture isn't taken while the browser still shows the one before it", async ({ page }) => {
+for (const [when, late] of [
+  ["", 0],
+  [", also when a busy phone tells about it late", 200],
+] as const) test(`a picture isn't taken while the browser still shows the one before it${when}`, async ({ page }) => {
   await rememberMoments(page);
-  await page.addInitScript(() => {
+  await page.addInitScript((late) => {
+    let told = false;
     // After a move, the first news is about the old picture. The new one comes 250 milliseconds later.
     const real = HTMLVideoElement.prototype.requestVideoFrameCallback;
     HTMLVideoElement.prototype.requestVideoFrameCallback = function (tell) {
@@ -315,18 +319,20 @@ test("a picture isn't taken while the browser still shows the one before it", as
       const before = video.shownMoment ?? 0;
       let first = true;
       const next = (now: number, frame: VideoFrameCallbackMetadata) => {
+        const wait = told ? late : 0;
+        told = true;
         if (first) {
           first = false;
-          tell(now, { ...frame, mediaTime: before });
+          setTimeout(() => tell(now, { ...frame, mediaTime: before }), wait);
         }
         setTimeout(() => {
           video.shownMoment = video.currentTime;
           tell(now, { ...frame, mediaTime: video.currentTime });
-        }, 250);
+        }, wait + 250);
       };
       return real.call(this, next);
     };
-  });
+  }, late);
   await page.reload();
   await pickVideo(page, sample("one-minute.webm"));
   await expect.poll(() => pictures(page).count()).toBeGreaterThan(3);
