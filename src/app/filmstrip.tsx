@@ -12,12 +12,18 @@ import { LoopBox } from "./loop-box";
 const STARTING_ZOOM = 16;
 const CLOSEST_ZOOM = 176;
 const ZOOM_PER_TAP = 1.7;
-// Seconds between pictures. The closest spacing that keeps a picture this wide is used.
+// Seconds between pictures. The closest spacing that keeps a picture this wide is used. Narrower ones would cut
+// off the dancer's arms.
 const SPACINGS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
-const NARROWEST_PICTURE = 33;
+const NARROWEST_PICTURE = 32;
 // Leaves the filmstrip where the dancer put it for a while before following the video again.
 const FOLLOW_AGAIN_AFTER = 2500;
 const SCROLL_STEP = 100;
+// The live picture: twice the height it's shown at, and how often it's drawn, in milliseconds.
+const LIVE_HEIGHT = 176;
+const LIVE_EVERY = 50;
+// Some browsers have the new picture ready only a moment after a paused video has moved.
+const KEEP_DRAWING_FOR = 600;
 // Room before the first picture and after the last one, so a loop's handles fit there too. In pixels.
 const ROOM = 28;
 
@@ -33,10 +39,13 @@ type FilmstripProps = {
 };
 
 // The video as a row of small pictures. Tap to jump to a moment, pinch or use the buttons to zoom.
-// The loop box lies on top of the pictures.
+// The loop box lies on top of the pictures. A picture stands for a second or more, and a dancer moves a lot in
+// that time, so the one under the marker shows the video itself, live.
 export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLCanvasElement>(null);
+  const liveDrawn = useRef({ time: -1, movedAt: 0, at: -Infinity });
   const maker = useRef<PictureMaker | null>(null);
   const scrollAfterZoom = useRef<number | null>(null);
   const lastTouched = useRef(-Infinity);
@@ -58,14 +67,21 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
   // Only the pictures on the screen, and a few on either side, are made and drawn.
   const from = Math.max(0, Math.floor(momentAt(scrolled - SCROLL_STEP) / spacing));
   const to = Math.min(Math.ceil(duration / spacing), Math.ceil(momentAt(scrolled + width + 2 * SCROLL_STEP) / spacing));
-  const moments = width ? Array.from({ length: Math.max(0, to - from) }, (_, index) => (from + index) * spacing) : [];
-  const nextMissing = moments.find((moment) => !pictures.has(moment));
+  // Each picture is of the moment at its own middle.
+  const tiles = width
+    ? Array.from({ length: Math.max(0, to - from) }, (_, index) => {
+        const start = (from + index) * spacing;
+        const end = Math.min(start + spacing, duration);
+        return { start, end, middle: (start + end) / 2 };
+      })
+    : [];
+  const nextMissing = tiles.find(({ middle }) => !pictures.has(middle))?.middle;
 
-  // Until a picture is ready, the closest earlier one stands in for it.
+  // Until a picture is ready, the closest one stands in for it.
   const pictureFor = (moment: number) => {
     let best: number | undefined;
     for (const [made, picture] of pictures) {
-      if (picture && made <= moment && (best === undefined || made > best)) best = made;
+      if (picture && (best === undefined || Math.abs(made - moment) < Math.abs(best - moment))) best = made;
     }
     return best === undefined ? null : pictures.get(best);
   };
@@ -107,9 +123,31 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
     if (!element.paused && performance.now() - lastTouched.current > FOLLOW_AGAIN_AFTER) reveal(element.currentTime);
   });
 
+  const drawLive = useEffectEvent((now: number) => {
+    const element = video.current;
+    const canvas = live.current;
+    if (!element || !canvas || element.readyState < 2 || !element.videoWidth) return;
+    const time = element.currentTime;
+    const start = Math.floor(Math.min(time, duration - 0.001) / spacing) * spacing;
+    canvas.style.left = `${start * zoom}px`;
+    canvas.style.width = `${(Math.min(start + spacing, duration) - start) * zoom + 1}px`;
+
+    const drawn = liveDrawn.current;
+    if (time !== drawn.time) {
+      drawn.time = time;
+      drawn.movedAt = now;
+    }
+    if (now - drawn.at < LIVE_EVERY || now - drawn.movedAt > KEEP_DRAWING_FOR) return;
+    drawn.at = now;
+    const wide = Math.round((LIVE_HEIGHT * element.videoWidth) / element.videoHeight);
+    if (canvas.width !== wide) canvas.width = wide;
+    canvas.getContext("2d")?.drawImage(element, 0, 0, canvas.width, canvas.height);
+  });
+
   useEffect(() => {
-    let frame = requestAnimationFrame(function draw() {
+    let frame = requestAnimationFrame(function draw(now) {
       drawMarker();
+      drawLive(now);
       frame = requestAnimationFrame(draw);
     });
     return () => cancelAnimationFrame(frame);
@@ -231,22 +269,30 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, onLoopCha
               style={{ left: ROOM, right: ROOM }}
               onKeyDown={onKeyDown}
             >
-              {moments.map((moment) => {
-                const picture = pictureFor(moment);
+              {tiles.map(({ start, end, middle }) => {
+                const picture = pictureFor(middle);
                 return (
                   picture && (
                     // eslint-disable-next-line @next/next/no-img-element -- made on the phone, so there is nothing to optimise
                     <img
-                      key={moment}
+                      key={start}
                       src={picture}
                       alt=""
                       draggable={false}
                       className={`pointer-events-none absolute inset-y-0 h-full max-w-none object-cover ${mirrored ? "-scale-x-100" : ""}`}
-                      style={{ left: moment * zoom, width: spacing * zoom + 1 }}
+                      style={{ left: start * zoom, width: (end - start) * zoom + 1 }}
                     />
                   )
                 );
               })}
+              <canvas
+                ref={live}
+                data-testid="live-picture"
+                width={1}
+                height={LIVE_HEIGHT}
+                className={`pointer-events-none absolute inset-y-0 h-full object-cover ${mirrored ? "-scale-x-100" : ""}`}
+                style={{ width: 0 }}
+              />
             </div>
             {loop && (
               <LoopBox
