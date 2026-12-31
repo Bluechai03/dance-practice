@@ -112,9 +112,17 @@ test("stepping goes to the next or the previous place, and stays at the last one
   expect(stopFrom(0, "earlier", STOPS)).toBe(0);
 });
 
+test("a 1 just before the start of the video is at the start", () => {
+  expect(onesIn({ ...count, one: -0.05 }, 9)).toEqual([0, 3.95, 7.95]);
+});
+
 test("1 goes to the beat nearest a moment", () => {
-  expect(oneIsAt(count, 7.3)).toEqual({ ...count, one: 7.5 });
-  expect(oneIsAt(count, 0.2)).toEqual({ ...count, one: 0 });
+  expect(oneIsAt(count, 7.35)).toEqual({ ...count, one: 7.5 });
+  expect(oneIsAt(count, 0.15)).toEqual({ ...count, one: 0 });
+});
+
+test("1 goes halfway between two beats when the dancer says so, because the music can be heard half a beat off", () => {
+  expect(oneIsAt(count, 7.2)).toEqual({ ...count, one: 7.25 });
 });
 
 test("the count can be moved a little", () => {

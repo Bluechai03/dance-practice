@@ -12,10 +12,15 @@ export type Count = { one: number; beat: number; trust: "clear" | "unclear" | "t
 
 const BEATS = 8;
 const SHIFT = 0.05;
+// A moment this far from every beat, in beats, is taken as halfway between two. People tap a little beside a beat, so
+// it's well past a quarter.
+const HALFWAY = 0.35;
 // A part before the first 1, or after the last one, can be looped on its own from this long. In seconds.
 const SHORTEST_PART = 1;
 // Computers can't store most decimals exactly, and a video can be a hair before the moment it was sent to.
 const ROUNDING = 0.001;
+// A 1 this little outside the video counts as being at its edge, because a beat is never heard exactly. In seconds.
+const AT_THE_EDGE = 0.1;
 
 // In beats a minute.
 const SLOWEST = 40;
@@ -38,7 +43,7 @@ export function numberAt({ one, beat }: Count, moment: number): number {
 export function onesIn({ one, beat }: Count, duration: number): number[] {
   const length = BEATS * beat;
   const ones: number[] = [];
-  for (let turn = Math.ceil((-ROUNDING - one) / length); one + turn * length <= duration + ROUNDING; turn += 1) {
+  for (let turn = Math.ceil((-AT_THE_EDGE - one) / length); one + turn * length <= duration + AT_THE_EDGE; turn += 1) {
     ones.push(Math.min(duration, Math.max(0, one + turn * length)));
   }
   return ones;
@@ -88,9 +93,15 @@ export function stopFrom(moment: number, direction: "earlier" | "later", stops: 
 
 const nearestBeat = ({ one, beat }: Count, moment: number) => one + Math.round((moment - one) / beat) * beat;
 
-/** The same beat, with 1 on the beat nearest to a moment. */
+/**
+ * The same tempo, with 1 on the beat nearest to a moment, or halfway between two beats when the moment is clearly
+ * there. Music with a lot between the beats can be heard half a beat off, and then the dancer is right.
+ */
 export function oneIsAt(count: Count, moment: number): Count {
-  return { ...count, one: nearestBeat(count, moment) };
+  const beat = nearestBeat(count, moment);
+  const off = moment - beat;
+  if (Math.abs(off) < HALFWAY * count.beat) return { ...count, one: beat };
+  return { ...count, one: beat + (Math.sign(off) * count.beat) / 2 };
 }
 
 /** The count moved a little, so that every number comes sooner or later. */

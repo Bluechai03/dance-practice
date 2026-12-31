@@ -138,13 +138,12 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
     if (value && chosenLoop && duration) setChosenLoop(snapLoop(chosenLoop, chosenLoop.start, stops(value, duration)));
   };
 
-  const putOneHere = (beat: Count) => {
-    const element = video.current;
-    if (!element) return;
-    const found = oneIsAt(beat, element.currentTime);
+  const putOneAt = (beat: Count, moment: number) => {
+    const found = oneIsAt(beat, moment);
     changeCount(found);
+    const element = video.current;
     // Shows the moment that is now 1, unless that would interrupt the dancing. A hair before it, the number is 8.
-    if (element.paused) element.currentTime = Math.max(0, found.one);
+    if (element?.paused) element.currentTime = Math.max(0, found.one);
   };
 
   // Closing something puts a keyboard user back on the button that opened it.
@@ -302,7 +301,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             music={music}
             count={count}
             onChange={changeCount}
-            onOneHere={putOneHere}
+            onOneAt={putOneAt}
             tapping={panel === "tapping"}
             onTapping={setTapping}
             onPlay={play}

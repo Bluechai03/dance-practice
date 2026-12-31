@@ -29,8 +29,8 @@ type CountPanelProps = {
   music: Music | null;
   count: Count | null;
   onChange: (count: Count | null) => void;
-  // Puts a 1 on the beat nearest to where the video is.
-  onOneHere: (beat: Count) => void;
+  // Puts a 1 at a moment, in time with the beat.
+  onOneAt: (beat: Count, moment: number) => void;
   tapping: boolean;
   onTapping: (tapping: boolean) => void;
   // Starts the video if it's paused.
@@ -40,10 +40,12 @@ type CountPanelProps = {
 
 // Sets the 8-counts: say where a 1 is, or tap along. It takes the filmstrip's place while it's open, like the panel
 // for an exact speed. Buttons that can't work yet stay focusable, so a keyboard user doesn't lose their place.
-export function CountPanel({ video, music, count, onChange, onOneHere, tapping, onTapping, onPlay, onClose }: CountPanelProps) {
+export function CountPanel({ video, music, count, onChange, onOneAt, tapping, onTapping, onPlay, onClose }: CountPanelProps) {
   const oneButton = useRef<HTMLButtonElement>(null);
   const tapButton = useRef<HTMLButtonElement>(null);
   const [tapsRefused, setTapsRefused] = useState(false);
+  // Where the video was when the finger landed. A click comes only once it's lifted, which is late for a beat.
+  const landedAt = useRef<number | null>(null);
   // What "This is 1" puts a 1 on.
   const beat = count ?? music?.beat;
 
@@ -109,10 +111,14 @@ export function CountPanel({ video, music, count, onChange, onOneHere, tapping, 
             type="button"
             autoFocus
             aria-disabled={!beat}
-            onClick={() => {
-              if (!beat) return;
+            onPointerDown={() => (landedAt.current = video.current?.currentTime ?? null)}
+            onClick={(event) => {
+              // A keyboard's click has no finger, and gives 0 here.
+              const moment = (event.detail ? landedAt.current : null) ?? video.current?.currentTime;
+              landedAt.current = null;
+              if (!beat || moment === undefined) return;
               setTapsRefused(false);
-              onOneHere(beat);
+              onOneAt(beat, moment);
             }}
             className={button}
           >
