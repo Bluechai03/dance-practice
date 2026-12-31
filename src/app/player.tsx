@@ -2,13 +2,15 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { eightCountAt, oneIsAt, snapLoop, stops, type Count } from "@/lib/eight-counts";
+import type { Look } from "@/lib/export-video";
 import { newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { createPlayback, type Playback } from "@/lib/playback";
 import { CountNumber, CountPanel } from "./count-panel";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
-import { ChangeVideoIcon, EightCountIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon } from "./icons";
+import { ChangeVideoIcon, EightCountIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon, SaveIcon } from "./icons";
 import { LoopEnds } from "./loop-ends";
+import { SavePanel } from "./save-panel";
 import { ExactSpeed, QuickSpeeds } from "./speed";
 import { Tool } from "./tool";
 import { useMusic } from "./use-music";
@@ -70,8 +72,9 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   const [shape, setShape] = useState<number | null>(null);
   const exactButton = useRef<HTMLButtonElement>(null);
   const countButton = useRef<HTMLButtonElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
   // What takes the filmstrip's place. "tapping" is the 8-count panel while the dancer taps 1 to 8.
-  const [panel, setPanel] = useState<"exact" | "count" | "tapping" | null>(null);
+  const [panel, setPanel] = useState<"exact" | "count" | "tapping" | "save" | null>(null);
   const countOpen = panel === "count" || panel === "tapping";
   // The sound is read once the dancer has asked for 8-counts, and never just because a video was opened.
   const [countWanted, setCountWanted] = useState(false);
@@ -149,12 +152,18 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   // Closing something puts a keyboard user back on the button that opened it.
   const closePanel = () => {
     setPanel(null);
-    (countOpen ? countButton : exactButton).current?.focus();
+    (countOpen ? countButton : panel === "save" ? saveButton : exactButton).current?.focus();
   };
   const toggle = () => playback.current?.toggle();
   const play = () => {
     if (!playback.current?.isPlaying()) toggle();
   };
+  const openSave = () => {
+    // Playing and making a video at once is a lot for a phone.
+    if (playback.current?.isPlaying()) toggle();
+    setPanel("save");
+  };
+  const look: Look = { part: loop, mirrored, speed, count: original ? null : count };
   const setTapping = (tapping: boolean) => {
     setPanel(tapping ? "tapping" : "count");
     if (!tapping) return;
@@ -228,7 +237,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
         </p>
       )}
       <div className="tools">
-        <div className="tool-group flex-4 block-tools:flex-none">
+        <div className="tool-group flex-5 block-tools:flex-none">
           <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
           <Tool
             icon={<MirrorIcon />}
@@ -261,6 +270,19 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
               setCountWanted(true);
             }}
             className={`[font-stretch:88%] ${count ? "bg-on text-on-ink" : "aria-disabled:text-ink/40 aria-expanded:bg-panel"}`}
+          />
+          <Tool
+            ref={saveButton}
+            icon={<SaveIcon />}
+            label="Save"
+            title="Save a video of what you see"
+            aria-expanded={panel === "save"}
+            aria-disabled={duration === null}
+            onClick={() => {
+              if (panel === "save") closePanel();
+              else if (duration !== null) openSave();
+            }}
+            className="aria-disabled:text-ink/40 aria-expanded:bg-panel"
           />
         </div>
         <QuickSpeeds
@@ -295,6 +317,17 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
           )}
         </div>
         {panel === "exact" && <ExactSpeed speed={speed} onChange={setSpeed} onClose={closePanel} />}
+        {panel === "save" && (
+          <SavePanel
+            // Another setting makes another video.
+            key={JSON.stringify(look)}
+            videoUrl={videoUrl}
+            look={look}
+            seconds={duration ? ((loop?.end ?? duration) - (loop?.start ?? 0)) / speed : null}
+            numberPlace={() => ({ x: 0.5, y: 0.88, size: 0.16 })}
+            onClose={closePanel}
+          />
+        )}
         {countOpen && (
           <CountPanel
             video={video}

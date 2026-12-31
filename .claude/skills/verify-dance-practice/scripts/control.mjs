@@ -33,6 +33,7 @@ const usage = `control.mjs <command>
   drag-marker <pixels>       drag the place marker sideways; a minus sign goes left
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
+  save-video                 save the video that is ready, next to the evidence, and print its place and size
   tap-count <tempo> <from>   tap 1 to 8 in the open tap area, from this second of the video, at beats a minute
   count                      print what the 8-count panel says, the number over the video, and the filmstrip's lines
   leave                      put the browser in the background
@@ -309,6 +310,13 @@ async function keepRunning(run) {
       await (await chooser).setFiles(full);
     },
     click: async (name) => void (await button(name).click()),
+    "save-video": async () => {
+      const download = page.waitForEvent("download");
+      await page.getByRole("button", { name: /^Save video/ }).click();
+      const file = path.join(run.evidence, (await download).suggestedFilename());
+      await (await download).saveAs(file);
+      return { file, bytes: fs.statSync(file).size };
+    },
     "tap-video": async () => void (await video.click()),
     "tap-filmstrip": async (percent) => {
       const { x, y, width, height } = await page.getByTestId("filmstrip").boundingBox();

@@ -54,6 +54,13 @@ export const ChangeVideoIcon = () => (
   </Icon>
 );
 
+// An arrow into a tray.
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 16v5h16v-5" />
+  </Icon>
+);
+
 export const ZoomIcon = ({ closer = false }: { closer?: boolean }) => (
   <Icon>
     <path d={`M15.5 15.5 21 21M4 4h13v13H4zM7.5 10.5h6${closer ? "M10.5 7.5v6" : ""}`} />

@@ -156,6 +156,16 @@
   gap: --spacing(1.5);
   padding: --spacing(1.5);
 
+  /* On a small phone the buttons get the space between them, or they'd be hard to hit. */
+  @variant short {
+    gap: --spacing(1);
+    padding-block: --spacing(0.5);
+
+    > .tool-group {
+      gap: 0;
+    }
+  }
+
   /* A button on its own is a tile. */
   > button {
     border-radius: var(--radius-tile);
@@ -348,6 +358,24 @@ button {
 
 button:active:not([aria-disabled="true"]) {
   scale: 0.96;
+}
+
+/* How much of a new video is made. */
+.making {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-panel);
+}
+.making::-webkit-progress-bar {
+  background: none;
+}
+.making::-webkit-progress-value {
+  background: var(--color-action);
+}
+.making::-moz-progress-bar {
+  background: var(--color-action);
 }
 
 /* The invisible slider over the speed line. Its thumb is as wide as the space beside the line, so the finger and

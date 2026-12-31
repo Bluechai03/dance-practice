@@ -36,7 +36,7 @@ const open = async (page: Page, name: string) => {
 
 // The only two that float on the video.
 const FLOATING = ["Original", "Hide controls"];
-const BUTTONS = [...FLOATING, "Change video", "Mirror", "Loop", "8-count"];
+const BUTTONS = [...FLOATING, "Change video", "Mirror", "Loop", "8-count", "Save"];
 const SPEEDS = ["1×", "0.75×", "0.5×", "Exact speed"];
 
 for (const [screen, width, height, share] of [
