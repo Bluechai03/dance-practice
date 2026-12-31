@@ -8,7 +8,7 @@ export function Tool({ icon, label, className = "", ...button }: ToolProps) {
   return (
     <button type="button" className={`tool flex-col gap-1 text-xs leading-none ${className}`} {...button}>
       {icon}
-      <span>{label}</span>
+      <span className="whitespace-nowrap">{label}</span>
     </button>
   );
 }

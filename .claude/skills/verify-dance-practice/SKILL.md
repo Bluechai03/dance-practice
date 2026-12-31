@@ -52,6 +52,8 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `drag-marker <pixels>` | Drags the marker at the current place sideways. A minus sign goes left |
 | `drag-loop start\|end\|whole <pixels>` | Drags a handle or the middle of the loop sideways. A minus sign goes left |
 | `loop` | Prints where the loop starts and ends, or `null` when there is none |
+| `tap-count <tempo> <from>` | Taps 1 to 8 in the tap area, which has to be open. The first tap is at second `<from>` of the video, and the rest follow at `<tempo>` beats a minute |
+| `count` | Prints what the 8-count panel says, the number over the video, and how many lines the filmstrip has. `null` means it isn't shown |
 | `leave`, `come-back` | Puts the browser in the background and returns to it. `come-back frozen` returns to a video that says it plays but stands still, as on some iPhones |
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
@@ -69,6 +71,7 @@ Sample videos. The first two are about 4 seconds long:
 - `e2e/samples/vertical.webm`, 180x320.
 - `e2e/samples/horizontal-no-sound.webm`, 320x180.
 - `e2e/samples/one-minute.webm`, 90x160 and 60 seconds long: red, then green from 20 seconds, then blue from 40.
+- `e2e/samples/beat.webm`, 90x160 and 20 seconds long: a drum on every beat, 120 a minute, from 0.6 seconds.
 - `e2e/samples/no-length.webm`, 180x320 and about 6 seconds, doesn't give its length.
 - `.claude/skills/verify-dance-practice/samples/not-a-video.mp4` is text, for the failure message.
 
