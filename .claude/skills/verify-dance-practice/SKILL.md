@@ -59,6 +59,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
 | `video` | Prints the state now, or `null` when no video is open |
 | `screen-size <width> <height>` | Changes the size of the screen, such as `1440 800` for a laptop |
+| `save-video` | In the open `Save` panel, saves the finished video with the evidence and prints its place and size |
 | `smoothness` | Watches the playing video for 2 seconds. A smooth app draws close to 60 screen frames a second and drops next to none. This browser draws without a graphics card, so a slow effect shows up here first, but the numbers aren't those of a real phone or laptop |
 | `screen-lock` | Prints `held: 1` while the app asks the phone to stay awake |
 | `network` | Prints requests that aren't a plain GET to this app. It should always be empty |

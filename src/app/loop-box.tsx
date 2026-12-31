@@ -39,7 +39,7 @@ export function LoopBox({ video, scroller, loop, duration, stops, xOf, momentAt,
 
   const moveFreely = (from: Loop, part: Part, to: number) =>
     part === "whole" ? moveLoop(from, to, duration) : moveHandle(from, part, to, duration);
-  const move = (from: Loop, part: Part, to: number) => {
+  const snap = (from: Loop, part: Part, to: number) => {
     if (!stops) return moveFreely(from, part, to);
     return part === "whole" ? snapLoop(from, to, stops) : snapHandle(from, part, to, stops, duration);
   };
@@ -53,11 +53,18 @@ export function LoopBox({ video, scroller, loop, duration, stops, xOf, momentAt,
       return momentOf(loop, part);
     },
     onMove: (part, to) => {
-      dragged.current = move(dragged.current, part, to);
+      // The loop stays under the finger, also with 8-counts. It snaps to them once the finger lets go.
+      dragged.current = moveFreely(dragged.current, part, to);
       onChange(dragged.current);
       return momentOf(dragged.current, part);
     },
-    onEnd: () => dragged.current.start,
+    onEnd: (part) => {
+      if (stops) {
+        dragged.current = snap(dragged.current, part, momentOf(dragged.current, part));
+        onChange(dragged.current);
+      }
+      return dragged.current.start;
+    },
   });
 
   // Brings a new loop into view, with a little space before it.
@@ -88,7 +95,7 @@ export function LoopBox({ video, scroller, loop, duration, stops, xOf, momentAt,
     }[event.key];
     if (to === undefined) return;
     event.preventDefault();
-    const moved = move(loop, part, to);
+    const moved = snap(loop, part, to);
     // When there's no room for a handle that way, the nearest 1 can lie the other way.
     if ((momentOf(moved, part) - now) * (to - now) < 0) return;
     onChange(moved);

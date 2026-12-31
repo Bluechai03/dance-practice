@@ -104,7 +104,6 @@ test("the count follows the music from where the dancer says 1 is", async ({ pag
   }
 
   await button(page, "Done").click();
-  await expect(number(page)).toHaveCount(0);
   await expect(button(page, "8-count")).toBeFocused();
 });
 
@@ -122,17 +121,36 @@ test("closing the panel without saying where 1 is sets nothing, also while the a
   expect(await loopOf(page)).toEqual({ start: 0, end: 4 });
 });
 
-test("dragging a handle or the whole loop lands on 8-counts, and the video shows that moment", async ({ page }) => {
+test("the number to dance on stays over the video while practising, also with the controls hidden", async ({ page }) => {
+  await open(page, "beat.webm");
+  await setByMusic(page);
+  await expect(number(page)).toHaveText("1");
+  await button(page, "Play").click();
+  await expect(number(page)).toHaveText("3");
+  await button(page, "Hide controls").click();
+  await expect(number(page)).toBeInViewport({ ratio: 1 });
+  await expect(number(page)).toHaveText("7");
+  await button(page, "Show controls").click();
+
+  await button(page, "Mirror").click();
+  await button(page, "Original").click();
+  await expect(number(page)).toHaveCount(0);
+  await button(page, "Original").click();
+  await expect(number(page)).toBeVisible();
+});
+
+test("a dragged loop follows the finger, and lands on 8-counts once it's let go", async ({ page }) => {
   await open(page, "beat.webm");
   await setByMusic(page);
   await button(page, "Loop").click();
   await expectLoop(page, 2.6, 6.6);
 
   const letGo = await drag(page, "Loop end", 3, false);
-  await expectLoop(page, 2.6, 10.6);
+  await expect.poll(async () => Math.abs((await loopOf(page)).end - 9.6)).toBeLessThan(0.2);
   const { end } = await loopOf(page);
   await expect.poll(async () => Math.abs((await placeInVideo(page)) - end)).toBeLessThan(0.01);
   await letGo();
+  await expectLoop(page, 2.6, 10.6);
 
   await drag(page, "Whole loop", 3.2);
   await expectLoop(page, 6.6, 14.6);

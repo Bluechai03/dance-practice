@@ -216,10 +216,15 @@ function TapArea({ video, onPlay, onTapped, onDone }: TapAreaProps) {
   );
 }
 
-// The number to dance on now, over the video. It's written straight to the page for every new frame on the screen,
+type CountNumberProps = {
+  ref: RefObject<HTMLParagraphElement | null>;
+  video: RefObject<HTMLVideoElement | null>;
+  count: Count;
+};
+
+// The number to dance on now. It stands at the top of the video, between the two buttons there, clear of the feet. It's written straight to the page for every new frame on the screen,
 // so that it changes on the beat and nothing else is drawn again.
-export function CountNumber({ video, count }: { video: RefObject<HTMLVideoElement | null>; count: Count }) {
-  const number = useRef<HTMLParagraphElement>(null);
+export function CountNumber({ ref: number, video, count }: CountNumberProps) {
 
   const draw = useEffectEvent(() => {
     if (!video.current || !number.current) return;
@@ -239,7 +244,7 @@ export function CountNumber({ video, count }: { video: RefObject<HTMLVideoElemen
       ref={number}
       aria-hidden="true"
       data-testid="count-number"
-      className="shout pane pointer-events-none z-1 mb-3 flex size-24 items-center justify-center self-end justify-self-center rounded-tile text-7xl tabular-nums [grid-area:video]"
+      className="shout count-number tabular-nums"
     />
   );
 }

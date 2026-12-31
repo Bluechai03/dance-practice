@@ -37,3 +37,4 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 - [Filmstrip](./filmstrip.md): finding a moment in the row of small pictures, and zooming.
 - [Loop](./loop.md): repeating one move, and changing where it starts and ends.
 - [8-counts](./eight-counts.md): finding the beat, saying where 1 is, and a loop that goes from 1 to 1.
+- [Save](./save.md): a new video of what the dancer sees, with the loop, mirror, speed and count.
