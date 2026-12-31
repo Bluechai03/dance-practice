@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { eightCountAt, oneIsAt, snapLoop, stops, type Count } from "@/lib/eight-counts";
-import type { Look } from "@/lib/export-video";
+import { placeOn, type Look } from "@/lib/look";
 import { newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { createPlayback, type Playback } from "@/lib/playback";
 import { CountNumber, CountPanel } from "./count-panel";
@@ -73,6 +73,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
   const exactButton = useRef<HTMLButtonElement>(null);
   const countButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
+  const countNumber = useRef<HTMLParagraphElement>(null);
   // What takes the filmstrip's place. "tapping" is the 8-count panel while the dancer taps 1 to 8.
   const [panel, setPanel] = useState<"exact" | "count" | "tapping" | "save" | null>(null);
   const countOpen = panel === "count" || panel === "tapping";
@@ -220,7 +221,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
           />
         )}
         {/* The original is the video as it was made, without a count, unless the count is being set. */}
-        {count && (!original || countOpen) && <CountNumber video={video} count={count} />}
+        {count && (!original || countOpen) && <CountNumber ref={countNumber} video={video} count={count} />}
         <Tool
           icon={<FullViewIcon leave={controlsHidden} />}
           label={controlsHidden ? "Show" : "Hide"}
@@ -325,7 +326,11 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             videoUrl={videoUrl}
             look={look}
             seconds={duration ? ((loop?.end ?? duration) - (loop?.start ?? 0)) / speed : null}
-            numberPlace={() => ({ x: 0.5, y: 0.88, size: 0.16 })}
+            numberPlace={() =>
+              video.current && countNumber.current && shape
+                ? placeOn(video.current.getBoundingClientRect(), shape, countNumber.current.getBoundingClientRect())
+                : null
+            }
             onClose={closePanel}
           />
         )}

@@ -31,4 +31,5 @@ Preconditions:
 
 - This browser has no share menu, so the video always comes as a download here. The share menu, Photos, and how long an iPhone takes need a real iPhone.
 - This browser has no AAC, so the sound here is Opus. An iPhone writes AAC.
+- The number is measured on the screen and drawn by hand, so it has to be changed in both places. Compare a saved picture with the screen.
 - On iOS before 26, Safari can't write sound from a page, and the panel says that the video has none.

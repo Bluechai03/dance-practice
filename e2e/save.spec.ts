@@ -44,11 +44,15 @@ const inspect = (page: Page, base64: string) =>
       context.drawImage(video, 0, 0, 2, 1);
       colours.push([...context.getImageData(0, 0, 2, 1).data]);
     }
+    canvas.width = 90;
+    canvas.height = 40;
+    context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight / 4, 0, 0, 90, 40);
+    const top = [0, 30, 60].map((x) => [...context.getImageData(x, 0, 30, 40).data]);
     const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes).catch(() => null);
     const loudness = [];
     const samples = sound?.getChannelData(0) ?? new Float32Array();
     for (let at = 0; at < samples.length; at += 4800) loudness.push(Math.max(...samples.subarray(at, at + 4800).map(Math.abs)));
-    return { duration: video.duration, width: video.videoWidth, height: video.videoHeight, colours, loudness };
+    return { duration: video.duration, width: video.videoWidth, height: video.videoHeight, colours, top, loudness };
   }, base64);
 
 test("saves the whole video with its sound", async ({ page }) => {
@@ -105,6 +109,22 @@ test("saves it mirrored, and as it was made while Original is on", async ({ page
 
   await button(page, "Original").click();
   await expect(page.getByRole("status")).toHaveText(/Making a video of the whole video…|Your video is ready/);
+});
+
+test("puts the number of the count on it, where it stands on the screen", async ({ page }) => {
+  await open(page, "beat.webm");
+  await button(page, "8-count").click();
+  await expect(page.getByRole("status")).toHaveText(/120 beats a minute/);
+  const without = await inspect(page, await save(page));
+  await button(page, "8-count").click();
+  await button(page, "This is 1").click();
+  const withNumber = await inspect(page, await save(page));
+  // The top quarter of the picture, in thirds: only the middle one has the number.
+  const change = without.top.map(
+    (part, index) => part.reduce((sum, value, at) => sum + Math.abs(value - withNumber.top[index][at]), 0) / part.length,
+  );
+  expect(change[1]).toBeGreaterThan(15);
+  expect(Math.max(change[0], change[2])).toBeLessThan(5);
 });
 
 test("uses the phone's share menu, and keeps the video when that is closed", async ({ page }) => {

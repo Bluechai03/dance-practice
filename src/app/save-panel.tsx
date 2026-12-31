@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { clock } from "@/lib/clock";
-import type { Exported, Look, NumberPlace } from "@/lib/export-video";
+import type { Exported } from "@/lib/export-video";
+import type { Look, NumberPlace } from "@/lib/look";
 import { useWakeLock } from "@/lib/use-wake-lock";
 
 type SavePanelProps = {
@@ -9,7 +10,7 @@ type SavePanelProps = {
   // Null when the video doesn't say how long it is.
   seconds: number | null;
   // Asked for once, when the video is about to be made.
-  numberPlace: () => NumberPlace;
+  numberPlace: () => NumberPlace | null;
   onClose: () => void;
 };
 

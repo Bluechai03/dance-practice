@@ -14,18 +14,12 @@ import {
   Quality,
   type InputAudioTrack,
 } from "mediabunny";
-import { numberAt, type Count } from "./eight-counts";
-import type { Loop } from "./loop";
+import { numberAt } from "./eight-counts";
+import type { Look, NumberPlace } from "./look";
 import { stretch } from "./stretch";
 
 // Makes a new video file of a dance as the dancer has set it. Everything happens on the phone: the file is read, drawn
 // and written there, and never uploaded.
-
-/** What the dancer sees. `part` is null for the whole video. */
-export type Look = { part: Loop | null; mirrored: boolean; speed: number; count: Count | null };
-
-/** Where the number of the count goes: its middle and its height, as shares of the picture's width and height. */
-export type NumberPlace = { x: number; y: number; size: number };
 
 export type Exported = {
   file: File;
@@ -46,7 +40,8 @@ const even = (size: number) => Math.max(2, 2 * Math.round(size / 2));
 
 type Options = {
   look: Look;
-  place: NumberPlace;
+  /** Null when there is no number to draw. */
+  place: NumberPlace | null;
   /** Gets how much is done, from 0 to 1. */
   onProgress: (done: number) => void;
   signal: AbortSignal;
@@ -101,7 +96,7 @@ export async function exportVideo(videoUrl: string, { look, place, onProgress, s
         context.drawImage(frame.canvas, 0, 0);
         context.resetTransform();
         // The number is the one in the middle of the picture's time, so it can't be the one before by a hair.
-        if (look.count) drawNumber(context, numberAt(look.count, (from + to) / 2), place);
+        if (look.count && place) drawNumber(context, numberAt(look.count, (from + to) / 2), place);
         await pictures.add((from - start) / look.speed, (to - from) / look.speed);
         onProgress((to - start) / (end - start));
       }
@@ -191,17 +186,18 @@ function* together(pieces: Iterable<Float32Array<ArrayBuffer>[]>, enough: number
 }
 
 // Looks like the number over the video on the practice screen: white, on a dark tile with soft corners.
+// Change it together with `count-number` in globals.css.
 function drawNumber(context: CanvasRenderingContext2D, number: number, place: NumberPlace) {
   const { width, height } = context.canvas;
   const size = place.size * height;
   const x = place.x * width;
   const y = place.y * height;
-  context.fillStyle = "rgb(22 22 22 / 0.6)";
+  context.fillStyle = "rgb(22 22 22 / 0.65)";
   context.beginPath();
-  context.roundRect(x - size / 2, y - size / 2, size, size, size * 0.146);
+  context.roundRect(x - size / 2, y - size / 2, size, size, size * 0.175);
   context.fill();
   context.fillStyle = "#ffffff";
-  context.font = `condensed 900 ${size * 0.75}px ${getComputedStyle(document.body).fontFamily}`;
+  context.font = `condensed 900 ${size * 0.8}px ${getComputedStyle(document.body).fontFamily}`;
   context.textAlign = "center";
   context.textBaseline = "alphabetic";
   const { actualBoundingBoxAscent: above, actualBoundingBoxDescent: below } = context.measureText("8");
