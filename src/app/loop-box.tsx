@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { exactClock } from "@/lib/clock";
+import { snapHandle, snapLoop, stopFrom } from "@/lib/eight-counts";
 import { moveHandle, moveLoop, type Handle, type Loop } from "@/lib/loop";
 import { useStripDrag } from "./use-strip-drag";
 
@@ -23,19 +24,25 @@ type LoopBoxProps = {
   scroller: RefObject<HTMLDivElement | null>;
   loop: Loop;
   duration: number;
+  // Where the loop's ends can go once 8-counts are set, or null when they can go anywhere.
+  stops: number[] | null;
   xOf: (moment: number) => number;
   momentAt: (x: number) => number;
   onChange: (loop: Loop) => void;
 };
 
 // The box around the part that repeats: drag either handle to change it, or the middle to move all of it.
-// Where it may go is decided by the loop rules in lib/loop.ts.
-export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChange }: LoopBoxProps) {
+// Where it may go is decided by the rules in lib/loop.ts, and by those in lib/eight-counts.ts once 8-counts are set.
+export function LoopBox({ video, scroller, loop, duration, stops, xOf, momentAt, onChange }: LoopBoxProps) {
   // The loop as the finger has it, which can be a moment ahead of the one on the screen.
   const dragged = useRef(loop);
 
-  const move = (from: Loop, part: Part, to: number) =>
+  const moveFreely = (from: Loop, part: Part, to: number) =>
     part === "whole" ? moveLoop(from, to, duration) : moveHandle(from, part, to, duration);
+  const move = (from: Loop, part: Part, to: number) => {
+    if (!stops) return moveFreely(from, part, to);
+    return part === "whole" ? snapLoop(from, to, stops) : snapHandle(from, part, to, stops, duration);
+  };
 
   const { handlers, justDragged } = useStripDrag<Part>({
     video,
@@ -67,30 +74,35 @@ export function LoopBox({ video, scroller, loop, duration, xOf, momentAt, onChan
 
   const onKeyDown = (part: Part) => (event: KeyboardEvent) => {
     const now = momentOf(loop, part);
+    const step = (by: number) =>
+      stops ? stopFrom(now, by > 0 ? "later" : "earlier", stops) : now + by;
     const to = {
-      ArrowRight: now + STEP,
-      ArrowUp: now + STEP,
-      ArrowLeft: now - STEP,
-      ArrowDown: now - STEP,
-      PageUp: now + BIG_STEP,
-      PageDown: now - BIG_STEP,
+      ArrowRight: step(STEP),
+      ArrowUp: step(STEP),
+      ArrowLeft: step(-STEP),
+      ArrowDown: step(-STEP),
+      PageUp: step(BIG_STEP),
+      PageDown: step(-BIG_STEP),
       Home: 0,
       End: duration,
     }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     const moved = move(loop, part, to);
+    // When there's no room for a handle that way, the nearest 1 can lie the other way.
+    if ((momentOf(moved, part) - now) * (to - now) < 0) return;
     onChange(moved);
     if (video.current?.paused) video.current.currentTime = momentOf(moved, part);
   };
 
-  // What the three parts have in common. The limits are asked from the loop rules, by moving as far as possible.
+  // What the three parts have in common. The limits are asked from the loop rules, by moving as far as possible. The
+  // buttons under the filmstrip can go that far with 8-counts too.
   const slider = (part: Part, label: string) => ({
     role: "slider",
     tabIndex: 0,
     "aria-label": label,
-    "aria-valuemin": momentOf(move(loop, part, 0), part),
-    "aria-valuemax": momentOf(move(loop, part, duration), part),
+    "aria-valuemin": momentOf(moveFreely(loop, part, 0), part),
+    "aria-valuemax": momentOf(moveFreely(loop, part, duration), part),
     "aria-valuenow": momentOf(loop, part),
     "aria-valuetext":
       part === "whole" ? `${exactClock(loop.start)} to ${exactClock(loop.end)}` : exactClock(momentOf(loop, part)),

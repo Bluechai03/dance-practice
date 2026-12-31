@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { clamp } from "@/lib/clamp";
 import { clock } from "@/lib/clock";
+import { onesIn, stops as stopsOf, type Count } from "@/lib/eight-counts";
 import type { Loop } from "@/lib/loop";
 import { openPictureMaker, type PictureMaker } from "@/lib/picture-maker";
 import { ZoomIcon } from "./icons";
@@ -30,6 +31,9 @@ const ROOM = 28;
 // How far from the marker a finger can grab it, in pixels. Less with a loop, to leave some of the loop to drag.
 const GRAB = 22;
 const GRAB_WITH_LOOP = 14;
+// How wide an 8-count has to be to show its line, and its number too. In pixels.
+const ROOM_FOR_LINES = 10;
+const ROOM_FOR_NUMBERS = 26;
 
 type FilmstripProps = {
   video: RefObject<HTMLVideoElement | null>;
@@ -37,6 +41,7 @@ type FilmstripProps = {
   duration: number;
   mirrored: boolean;
   loop: Loop | null;
+  count: Count | null;
   // Nothing is drawn while it can't be seen.
   hidden: boolean;
   onLoopChange: (loop: Loop) => void;
@@ -46,9 +51,9 @@ type FilmstripProps = {
 
 // The video as a row of small pictures. Drag the marker or tap to go to a moment, drag anywhere else to scroll,
 // and pinch or use the buttons to zoom.
-// The loop box lies on top of the pictures. A picture stands for a second or more, and a dancer moves a lot in
+// The loop box lies on top of the pictures, and of the lines that 8-counts have on every 1. A picture stands for a second or more, and a dancer moves a lot in
 // that time, so the one under the marker shows the video itself, live.
-export function Filmstrip({ video, videoUrl, duration, mirrored, loop, hidden, onLoopChange, children }: FilmstripProps) {
+export function Filmstrip({ video, videoUrl, duration, mirrored, loop, count, hidden, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const markerGrab = useRef<HTMLDivElement>(null);
@@ -334,12 +339,14 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, hidden, o
                 style={{ width: 0 }}
               />
             </div>
+            {count && <CountLines count={count} duration={duration} zoom={zoom} xOf={xOf} />}
             {loop && (
               <LoopBox
                 video={video}
                 scroller={scroller}
                 loop={loop}
                 duration={duration}
+                stops={count && stopsOf(count, duration)}
                 xOf={xOf}
                 momentAt={momentAt}
                 onChange={onLoopChange}
@@ -387,6 +394,29 @@ export function Filmstrip({ video, videoUrl, duration, mirrored, loop, hidden, o
           <ZoomIcon />
         </button>
       </div>
+    </div>
+  );
+}
+
+type CountLinesProps = { count: Count; duration: number; zoom: number; xOf: (moment: number) => number };
+
+// A line on every 1, with the number of the 8-count that starts there. Dark sides keep it readable on light pictures.
+// Zoomed far out, the lines would hide the pictures, so they wait until there is room for them.
+function CountLines({ count, duration, zoom, xOf }: CountLinesProps) {
+  const width = 8 * count.beat * zoom;
+  if (width < ROOM_FOR_LINES) return null;
+  const last = stopsOf(count, duration).at(-1)!;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {onesIn(count, duration).map((one, index) => (
+        <div key={index} data-testid="count-line" className="absolute inset-y-0" style={{ left: xOf(one) - 2 }}>
+          <div className="h-full w-1 border-x border-page bg-ink" />
+          {width >= ROOM_FOR_NUMBERS && one < last && (
+            <span className="absolute bottom-1 left-1 bg-page/80 px-1 text-xs leading-4 font-bold tabular-nums">{index + 1}</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
