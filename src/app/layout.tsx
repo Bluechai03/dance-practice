@@ -7,7 +7,7 @@ const tiktokSans = TikTok_Sans({ subsets: ["latin"], axes: ["opsz", "wdth"], var
 
 export const metadata: Metadata = {
   title: "Dance practice",
-  description: "Learn a dance from a video saved on your phone.",
+  description: "Learn a dance from a video you've saved.",
   // Not ready to be found yet.
   robots: { index: false },
 };

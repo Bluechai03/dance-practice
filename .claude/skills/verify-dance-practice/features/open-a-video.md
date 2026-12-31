@@ -1,6 +1,6 @@
 # Open a video
 
-A dancer picks a video saved on the phone, and it opens inside the page with the whole picture showing. A file that can't be opened says so, and another can be picked.
+A dancer picks a saved video, and it opens inside the page with the whole picture showing. A file that can't be opened says so, and another can be picked.
 
 ## Sub-features
 
@@ -23,7 +23,7 @@ Preconditions:
 
 - `$C open` has just run.
 
-- **First screen.** Look at the page. Run `$C see "Use a video saved on your phone. It’s never uploaded."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Run it back` and the buttons `Choose a video` and `Save one from TikTok or Instagram`.
+- **First screen.** Look at the page. Run `$C see "Use a video you’ve saved. It’s never uploaded."` and `$C shot open-a-video/first-screen`. The accessibility tree has the heading `Run it back` and the buttons `Choose a video`, `Try a sample dance` and `Save one from TikTok or Instagram`.
 - **Pick.** Choose a video. Run `$C pick "Choose a video" e2e/samples/vertical.webm` and `$C wait-video start`. The size is `180x320` and `fit` is `contain`.
 - **Whole picture, upright.** Run `$C shot open-a-video/vertical`. The picture shows the full video with the `Play` and `Change video` buttons beside it, all on the screen.
 - **Whole picture, sideways.** Run `$C open`, `$C pick "Choose a video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start` and `$C shot open-a-video/horizontal`. The size is `320x180` and the full width shows.
