@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { eightCountAt, snapLoop, stops, type Count } from "@/lib/eight-counts";
+import { eightCountAt, oneIsAt, snapLoop, stops, type Count } from "@/lib/eight-counts";
 import { newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
 import { createPlayback, type Playback } from "@/lib/playback";
 import { CountNumber, CountPanel } from "./count-panel";
@@ -136,6 +136,15 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
     setCount(value);
     // A loop that was set before goes to the nearest 8-counts, also while it's off.
     if (value && chosenLoop && duration) setChosenLoop(snapLoop(chosenLoop, chosenLoop.start, stops(value, duration)));
+  };
+
+  const putOneHere = (beat: Count) => {
+    const element = video.current;
+    if (!element) return;
+    const found = oneIsAt(beat, element.currentTime);
+    changeCount(found);
+    // Shows the moment that is now 1, unless that would interrupt the dancing. A hair before it, the number is 8.
+    if (element.paused) element.currentTime = Math.max(0, found.one);
   };
 
   // Closing something puts a keyboard user back on the button that opened it.
@@ -293,6 +302,7 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             music={music}
             count={count}
             onChange={changeCount}
+            onOneHere={putOneHere}
             tapping={panel === "tapping"}
             onTapping={setTapping}
             onPlay={play}

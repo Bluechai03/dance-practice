@@ -51,8 +51,8 @@ type FilmstripProps = {
 
 // The video as a row of small pictures. Drag the marker or tap to go to a moment, drag anywhere else to scroll,
 // and pinch or use the buttons to zoom.
-// The loop box lies on top of the pictures, and of the lines that 8-counts have on every 1. A picture stands for a second or more, and a dancer moves a lot in
-// that time, so the one under the marker shows the video itself, live.
+// The loop box lies on top of the pictures, and of the lines that mark the 8-counts. A picture stands for a second or
+// more, and a dancer moves a lot in that time, so the one under the marker shows the video itself, live.
 export function Filmstrip({ video, videoUrl, duration, mirrored, loop, count, hidden, onLoopChange, children }: FilmstripProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);

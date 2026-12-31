@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { addTap, countFromTaps, numberAt, oneIsAt, shiftCount, type Count } from "@/lib/eight-counts";
+import { addTap, countFromTaps, numberAt, shiftCount, type Count } from "@/lib/eight-counts";
 import type { Music } from "./use-music";
 
 const TAPS = 8;
@@ -29,6 +29,8 @@ type CountPanelProps = {
   music: Music | null;
   count: Count | null;
   onChange: (count: Count | null) => void;
+  // Puts a 1 on the beat nearest to where the video is.
+  onOneHere: (beat: Count) => void;
   tapping: boolean;
   onTapping: (tapping: boolean) => void;
   // Starts the video if it's paused.
@@ -38,7 +40,7 @@ type CountPanelProps = {
 
 // Sets the 8-counts: say where a 1 is, or tap along. It takes the filmstrip's place while it's open, like the panel
 // for an exact speed. Buttons that can't work yet stay focusable, so a keyboard user doesn't lose their place.
-export function CountPanel({ video, music, count, onChange, tapping, onTapping, onPlay, onClose }: CountPanelProps) {
+export function CountPanel({ video, music, count, onChange, onOneHere, tapping, onTapping, onPlay, onClose }: CountPanelProps) {
   const oneButton = useRef<HTMLButtonElement>(null);
   const tapButton = useRef<HTMLButtonElement>(null);
   const [tapsRefused, setTapsRefused] = useState(false);
@@ -55,7 +57,8 @@ export function CountPanel({ video, music, count, onChange, tapping, onTapping, 
     tapButton.current?.focus();
   };
 
-  const button = "tool min-h-11! max-h-none rounded-tile bg-panel px-2 text-sm whitespace-nowrap beside:px-1 beside:text-[0.8125rem] -outline-offset-3 aria-disabled:text-ink/40";
+  const button =
+    "tool min-h-11! max-h-none rounded-tile bg-panel px-2 text-sm whitespace-nowrap -outline-offset-3 aria-disabled:text-ink/40 beside:px-1 beside:text-[0.8125rem]";
 
   return (
     <div
@@ -76,34 +79,41 @@ export function CountPanel({ video, music, count, onChange, tapping, onTapping, 
           onDone={stopTapping}
         />
       )}
-      <div inert={tapping} className="flex size-full flex-col gap-1">
+      {/* Under the tap area, only the message can still be read out. It says what became of the taps. */}
+      <div className="flex size-full flex-col gap-1">
         <div className="flex flex-1 items-stretch gap-1.5">
           <p role="status" className="flex min-w-0 flex-1 items-center text-sm leading-tight font-medium [font-stretch:88%] beside:text-[0.8125rem]">
             <span>{statusOf(music, count, tapsRefused)}</span>
           </p>
-          {count && (
-            <button
-              type="button"
-              onClick={() => {
-                change(null);
-                oneButton.current?.focus();
-              }}
-              className={`${button} flex-none`}
-            >
-              Remove
+          <div inert={tapping} className="flex gap-1.5">
+            {count && (
+              <button
+                type="button"
+                onClick={() => {
+                  change(null);
+                  oneButton.current?.focus();
+                }}
+                className={`${button} flex-none`}
+              >
+                Remove
+              </button>
+            )}
+            <button type="button" onClick={onClose} className={`${button} w-14 flex-none beside:w-12`}>
+              Done
             </button>
-          )}
-          <button type="button" onClick={onClose} className={`${button} w-14 flex-none beside:w-12`}>
-            Done
-          </button>
+          </div>
         </div>
-        <div className="flex flex-1 items-stretch gap-1.5">
+        <div inert={tapping} className="flex flex-1 items-stretch gap-1.5">
           <button
             ref={oneButton}
             type="button"
             autoFocus
             aria-disabled={!beat}
-            onClick={() => beat && change(oneIsAt(beat, video.current?.currentTime ?? 0))}
+            onClick={() => {
+              if (!beat) return;
+              setTapsRefused(false);
+              onOneHere(beat);
+            }}
             className={button}
           >
             This is 1

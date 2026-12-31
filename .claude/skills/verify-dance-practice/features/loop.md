@@ -29,6 +29,7 @@ Preconditions:
 
 ## Gotchas
 
+- Once 8-counts are set, a drag goes from 1 to 1 and `Loop` starts with one 8-count. See [8-counts](./eight-counts.md). These recipes are for a video without them.
 - A tap beside the loop goes to that moment, also where a handle can be grabbed.
 - `e2e/samples/no-length.webm` gives no length, so it has no filmstrip. `Loop` then repeats 4 seconds from the current place, and `$C loop` can't read it. Use `$C video`.
 - The shortest loop is 1 second, so a handle stops there.

@@ -36,7 +36,7 @@ const open = async (page: Page, name: string) => {
 
 // The only two that float on the video.
 const FLOATING = ["Original", "Hide controls"];
-const BUTTONS = [...FLOATING, "Change video", "Mirror", "Loop"];
+const BUTTONS = [...FLOATING, "Change video", "Mirror", "Loop", "8-count"];
 const SPEEDS = ["1×", "0.75×", "0.5×", "Exact speed"];
 
 for (const [screen, width, height, share] of [
@@ -63,6 +63,57 @@ for (const [screen, width, height, share] of [
     expect(await buttonsOverPicture(page)).toEqual(FLOATING);
     expect(await pictureBox(page)).toEqual(before);
   });
+}
+
+// Anything smaller is hard to hit with a finger. A browser can be a hair off when it divides the space.
+const FINGER = 43.5;
+
+for (const [screen, width, height] of [
+  ["a phone", 390, 664],
+  ["a small phone", 320, 568],
+  ["a phone on its side", 750, 342],
+] as const) {
+  for (const [shape, name] of [
+    ["tall", "vertical.webm"],
+    ["wide", "horizontal-no-sound.webm"],
+  ] as const) {
+    test(`on ${screen}, with a ${shape} video, the 8-count panel fits and moves nothing`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, name);
+      const before = await pictureBox(page);
+      const playButton = await button(page, "Play").boundingBox();
+      const expectRoom = async () => {
+        for (const box of await page.getByRole("button").all()) {
+          await expect(box).toBeInViewport({ ratio: 1 });
+          const { width, height } = (await box.boundingBox())!;
+          expect(Math.min(width, height), (await box.textContent())!).toBeGreaterThan(FINGER);
+        }
+        expect(await pictureBox(page)).toEqual(before);
+        expect(await button(page, "Play").boundingBox()).toEqual(playButton);
+      };
+
+      await button(page, "8-count").click();
+      await expect(page.getByRole("status")).toHaveText(/Tap 1 to 8|This is 1/);
+      await expectRoom();
+      const done = await button(page, "Done").boundingBox();
+
+      // Tapped at a speed that fits this video of 4 seconds. The number of the count then shows over it.
+      await button(page, "0.5×").click();
+      await button(page, "Tap 1 to 8").click();
+      const area = page.getByRole("button", { name: /Tap on every beat/ });
+      await expect(area).toBeInViewport({ ratio: 1 });
+      for (let tap = 0; tap < 8; tap += 1) {
+        const moment = 0.3 + tap * 0.4;
+        await page.waitForFunction((moment) => document.querySelector("video")!.currentTime >= moment, moment);
+        await area.dispatchEvent("pointerdown", { button: 0 });
+      }
+      await expect(button(page, "Remove")).toBeVisible();
+      await expect(page.getByTestId("count-number")).toBeInViewport({ ratio: 1 });
+      await expect(area).toHaveCount(0);
+      await expectRoom();
+      expect(await button(page, "Done").boundingBox()).toEqual(done);
+    });
+  }
 }
 
 test("a wide video uses the full width of the phone, with the controls under it", async ({ page }) => {
