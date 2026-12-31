@@ -7,8 +7,8 @@ A dancer sets the count of a dance once. From then on the filmstrip shows where 
 - `count-listen` finds the beat in the video's sound, the first time the panel is opened. That alone sets nothing.
 - `count-one` puts 1 on the beat nearest to the current place, or halfway between two beats when the place is clearly there. A paused video goes to that beat.
 - `count-tap` sets the count from eight taps while the video plays. It's the way for a video without sound or without a clear beat.
-- `count-check` shows the number to dance on over the video while the panel is open. `Count sooner` and `Count later` move the count by 0.05 seconds.
-- `count-snap` makes a drag of the loop land on 8-counts. `Loop` starts with the 8-count at the current place, and a loop that was set before moves onto the count.
+- `count-check` shows the number to dance on at the top of the video once a count is set, also with the controls hidden. `Original` hides it. `Count sooner` and `Count later` move the count by 0.05 seconds.
+- `count-snap` lets a dragged loop follow the finger, and puts it on the nearest 8-counts when the finger lets go. `Loop` starts with the 8-count at the current place, and a loop that was set before moves onto the count.
 - `count-remove` takes the count away. The loop stays where it is and can go anywhere again.
 
 ## How to get to it (user POV)

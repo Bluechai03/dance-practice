@@ -29,7 +29,7 @@ type PlayerProps = {
 
 // Shows one video in full, inside the page, and plays it: play and pause, a filmstrip to
 // find a moment, a loop to repeat a move, 8-counts, mirror, and speed. Only a short message ever covers the video, and
-// the number to dance on while the 8-counts are being set. Where the controls go is decided by the `practice` grid in globals.css.
+// the number to dance on once 8-counts are set. Where the controls go is decided by the `practice` grid in globals.css.
 export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
@@ -210,6 +210,8 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
             onClick={() => setOriginal(!original)}
           />
         )}
+        {/* The original is the video as it was made, without a count, unless the count is being set. */}
+        {count && (!original || countOpen) && <CountNumber video={video} count={count} />}
         <Tool
           icon={<FullViewIcon leave={controlsHidden} />}
           label={controlsHidden ? "Show" : "Hide"}
@@ -218,7 +220,6 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
           onClick={toggleControls}
         />
       </div>
-      {count && countOpen && !controlsHidden && <CountNumber video={video} count={count} />}
       {pickFailed && (
         <p
           role="alert"

@@ -108,7 +108,13 @@ for (const [screen, width, height] of [
         await area.dispatchEvent("pointerdown", { button: 0 });
       }
       await expect(button(page, "Remove")).toBeVisible();
-      await expect(page.getByTestId("count-number")).toBeInViewport({ ratio: 1 });
+      const number = page.getByTestId("count-number");
+      await expect(number).toBeInViewport({ ratio: 1 });
+      // It stands between the two buttons that float on the video.
+      const place = (await number.boundingBox())!;
+      const original = (await button(page, "Original").boundingBox())!;
+      expect(place.x).toBeGreaterThanOrEqual(original.x + original.width);
+      expect(place.x + place.width).toBeLessThanOrEqual((await button(page, "Hide controls").boundingBox())!.x);
       await expect(area).toHaveCount(0);
       await expectRoom();
       expect(await button(page, "Done").boundingBox()).toEqual(done);

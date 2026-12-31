@@ -175,12 +175,14 @@
    under a finger that taps twice. While the dance plays, they shrink to their icons. Where to tap stays the same. */
 @utility floats {
   grid-area: video;
+  position: relative;
   align-self: start;
   z-index: 1;
   display: flex;
   justify-content: space-between;
   padding: --spacing(1.5);
   pointer-events: none;
+  container-type: inline-size;
 
   > button {
     flex: none;
@@ -223,6 +225,24 @@
       }
     }
   }
+}
+
+/* The number to dance on, big enough to read from a few steps away. On a narrow video it shrinks, to stay clear of the
+   buttons on either side. */
+@utility count-number {
+  --size: clamp(--spacing(13), 100cqi - --spacing(36), --spacing(20));
+  position: absolute;
+  top: --spacing(1.5);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  translate: -50%;
+  border-radius: var(--radius-tile);
+  background: rgb(22 22 22 / 0.65);
+  font-size: calc(var(--size) * 0.8);
 }
 
 @utility dock {
