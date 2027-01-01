@@ -25,6 +25,9 @@ const usage = `control.mjs <command>
   open                       load the app from the start
   pick <button> <file>       tap a button that opens the file picker, and choose a file
   click <button>             tap a button by its exact name
+  reopen                     load the app again with its saved dances
+  dances                     print the list of dances
+  write <text>               replace the text in the open text field
   tap-video                  tap the picture itself
   tap-filmstrip <percent>    tap the filmstrip this far across the part that shows
   slide-speed <speed>        drag the fader in the open "Exact speed" panel to a speed from 0.25 to 1

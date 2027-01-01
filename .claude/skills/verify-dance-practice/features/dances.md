@@ -27,10 +27,11 @@ Preconditions:
 - **Order.** Run `$C click "Dances"`, `$C pick "Choose a video" e2e/samples/vertical.webm`, `$C wait-video start` and `$C click "Dances"`. `$C dances` prints `Dance 2` first. Open `Dance 1`, go back, and it's first.
 - **Rename.** Run `$C click "Rename or delete Dance 2"`, `$C write "Saturday"`, `$C shot dances/rename` and `$C click "Save name"`. `$C dances` prints the new name.
 - **Delete.** Run `$C click "Rename or delete Saturday"`, `$C click "Delete dance"`, `$C shot dances/delete` and `$C click "Keep it"`. It's still in the list. Do it again with `$C click "Delete"`, and it's gone, also after `$C reopen`.
+- **Broken file.** Run `$C pick "Choose a video" .claude/skills/verify-dance-practice/samples/not-a-video.mp4` and `$C see "That video can’t be opened. Try another one."`. `$C dances` prints the same list as before.
 - **Private.** Run `$C network`. `outgoing` is empty.
 
 ## Gotchas
 
 - The picture comes a moment after the dance is saved. Run `$C dances` again if it isn't there yet.
-- `dances-no-room` can't be driven by the script. `e2e/dances.spec.ts` covers it with a real limit on the browser's storage.
+- `dances-no-room` can't be driven by the script. Report it as unchecked.
 - This browser can't prove how long an iPhone keeps the videos, or how much room it gives.

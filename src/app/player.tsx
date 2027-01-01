@@ -30,7 +30,7 @@ type PlayerProps = {
   message: ReactNode;
   // The video can be shown. Its length is in seconds, or 0 when it doesn't say.
   onOpened: (duration: number) => void;
-  onSettingsChange: (settings: Settings) => void;
+  onSettingsChange: (settings: Settings) => Promise<void>;
   onPlayingChange: (playing: boolean) => void;
   onFail: () => void;
   onShowDances: () => void;

@@ -76,7 +76,7 @@ function EditDance({ dance, onChanged, onClose }: EditDanceProps) {
     else void finish(renameDance(dance.id, wanted));
   };
 
-  const second = "min-h-12 rounded-tile bg-panel px-4 font-semibold";
+  const secondButton = "min-h-12 rounded-tile bg-panel px-4 font-semibold";
 
   return (
     <dialog
@@ -123,11 +123,11 @@ function EditDance({ dance, onChanged, onClose }: EditDanceProps) {
           {asking ? "Delete" : "Save name"}
         </button>
         {asking ? (
-          <button type="button" autoFocus onClick={() => dialog.current?.close()} className={second}>
+          <button type="button" autoFocus onClick={() => dialog.current?.close()} className={secondButton}>
             Keep it
           </button>
         ) : (
-          <button type="button" onClick={() => setAsking(true)} className={second}>
+          <button type="button" onClick={() => setAsking(true)} className={secondButton}>
             Delete dance
           </button>
         )}

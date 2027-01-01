@@ -7,7 +7,7 @@ import type { Loop } from "./loop";
 /** How the dancer left a dance. The loop is kept while it's off, so that turning it on brings it back. */
 export type Settings = { mirrored: boolean; speed: number; loop: Loop | null; looping: boolean };
 
-export const NEW_DANCE: Settings = { mirrored: false, speed: 1, loop: null, looping: false };
+export const NEW_DANCE_SETTINGS: Settings = { mirrored: false, speed: 1, loop: null, looping: false };
 
 /** One saved dance. `duration` is the video's length in seconds, or 0 when it doesn't say. `usedAt` is in milliseconds. */
 type Dance = { id: string; name: string; duration: number; usedAt: number; settings: Settings };
@@ -93,7 +93,7 @@ export async function addDance(id: string, video: Blob, duration: number): Promi
   try {
     await inStorage([DANCES, VIDEOS], "readwrite", async (place) => {
       const name = nextName(await answer(place(DANCES).getAll()));
-      const dance: Dance = { id, name, duration, usedAt: Date.now(), settings: NEW_DANCE };
+      const dance: Dance = { id, name, duration, usedAt: Date.now(), settings: NEW_DANCE_SETTINGS };
       await Promise.all([answer(place(DANCES).add(dance)), answer(place(VIDEOS).add(video, id))]);
     });
     return "saved";
@@ -103,15 +103,16 @@ export async function addDance(id: string, video: Blob, duration: number): Promi
   }
 }
 
-/** A dance as it was left, which now counts as the one used last. Null when its video is gone. */
+/** A dance as it was left. Null when its video is gone. */
 export const openDance = (id: string) =>
-  inStorage([DANCES, VIDEOS], "readwrite", async (place) => {
+  inStorage([DANCES, VIDEOS], "readonly", async (place) => {
     const dance: Dance | undefined = await answer(place(DANCES).get(id));
     const video: Blob | undefined = await answer(place(VIDEOS).get(id));
-    if (!dance || !video) return null;
-    await answer(place(DANCES).put({ ...dance, usedAt: Date.now() }));
-    return { video, duration: dance.duration, settings: dance.settings };
+    return dance && video ? { video, duration: dance.duration, settings: dance.settings } : null;
   });
+
+/** Puts a dance first in the list. Apart from opening it, so that a full phone can't keep a dance closed. */
+export const markUsed = (id: string) => change(id, { usedAt: Date.now() });
 
 export const saveSettings = (id: string, settings: Settings) => change(id, { settings });
 

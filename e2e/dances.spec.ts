@@ -174,6 +174,7 @@ test("a browser without storage still opens a video, and says it can't be saved"
 
   await pickVideo(page, sample("vertical.webm"));
 
+  await expect(page.getByText("Your saved dances can’t be shown.")).toBeHidden();
   await expect(page.getByText("This dance can’t be saved here. You can still practise it now.")).toBeVisible();
   await button(page, "Play").click();
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
@@ -214,4 +215,48 @@ test("the list fits the smallest phone, a phone on its side and a laptop", async
     await expect(button(page, "Save one from TikTok or Instagram")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+});
+
+test("a dancer who left before a dance turned out not to fit is still told", async ({ page }) => {
+  await page.goto("/");
+  await pickVideo(page, sample("one-minute.webm"));
+  await showDances(page);
+  // Saving fails only once the dancer is back on the list, as with a large video on a full phone.
+  await page.evaluate(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    const letGo = new Promise<void>((resolve) => Object.assign(window, { letGo: resolve }));
+    indexedDB.open = () => {
+      const request = {} as IDBOpenDBRequest;
+      void letGo.then(() => {
+        Object.defineProperty(request, "error", { value: new DOMException("full", "QuotaExceededError") });
+        request.onerror?.(new Event("error"));
+      });
+      indexedDB.open = open;
+      return request;
+    };
+  });
+  await pickVideo(page, sample("vertical.webm"));
+  await expect(button(page, "Mirror")).toBeVisible();
+  await expect(button(page, "Loop")).toHaveAttribute("aria-disabled", "false");
+  await showDances(page);
+  await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+
+  await expect(page.getByText("That dance wasn’t saved. There may be no room on this phone.")).toBeVisible();
+  await expect.poll(() => names(page)).toEqual(["Dance 1"]);
+});
+
+test("a dance still opens when the phone has no room left for anything", async ({ page }) => {
+  await page.goto("/");
+  await pickVideo(page, sample("vertical.webm"));
+  await button(page, "Mirror").click();
+  await showDances(page);
+  await expect(list(page).locator("img")).toHaveCount(1);
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin, quotaSize: 1000 });
+
+  await openDance(page, "Dance 1");
+
+  await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Play").click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
 });
