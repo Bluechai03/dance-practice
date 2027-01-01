@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import type { ListedDance } from "@/lib/dance-store";
 import { Count } from "./count";
-import { DanceList } from "./dance-list";
+import { DanceList, type DanceTile } from "./dance-list";
 
 type StartProps = {
   // Something the dancer has to know now.
@@ -37,7 +36,7 @@ export function FirstScreen({ message, ...actions }: StartProps) {
 }
 
 type DancesScreenProps = StartProps & {
-  dances: ListedDance[];
+  dances: DanceTile[];
   onOpen: (id: string) => void;
   onChanged: () => Promise<void>;
 };

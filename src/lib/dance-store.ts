@@ -12,7 +12,7 @@ export const NEW_DANCE_SETTINGS: Settings = { mirrored: false, speed: 1, loop: n
 /** One saved dance. `duration` is the video's length in seconds, or 0 when it doesn't say. `usedAt` is in milliseconds. */
 type Dance = { id: string; name: string; duration: number; usedAt: number; settings: Settings };
 
-/** The file itself, or what is in it when the phone refused the file. */
+/** What is in the video, or the file itself when it was too large to read. */
 type StoredVideo = Blob | { bytes: ArrayBuffer; type: string };
 
 /** A dance as the list shows it. The picture is an image address, or null until there is one. */
@@ -38,14 +38,27 @@ const connect = () => {
   return answer(request);
 };
 
+// How long the phone gets to answer, in milliseconds. An iPhone can leave a request without any answer at all, and the
+// dancer has to be told then too. Copying a large video takes a while.
+const PATIENCE = { reading: 5_000, changing: 10_000, video: 60_000 };
+
+const inTime = <T>(work: Promise<T>, patience: number) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new DOMException("No answer", "TimeoutError")), patience);
+  });
+  return Promise.race([work, tooLong]).finally(() => clearTimeout(timer));
+};
+
 // Does some reading and writing that succeeds or fails as a whole. The browser takes these in the order they were asked
 // for. Each one connects again, because an iPhone can drop a connection while the app is in the background.
 async function inStorage<T>(
   places: string[],
   mode: IDBTransactionMode,
+  patience: number,
   work: (place: (name: string) => IDBObjectStore) => Promise<T>,
 ): Promise<T> {
-  const connection = await connect();
+  const connection = await inTime(connect(), patience);
   try {
     const transaction = connection.transaction(places, mode);
     const finished = new Promise<void>((resolve, reject) => {
@@ -53,7 +66,7 @@ async function inStorage<T>(
       transaction.onabort = () => reject(transaction.error);
     });
     try {
-      const [result] = await Promise.all([work((name) => transaction.objectStore(name)), finished]);
+      const [result] = await inTime(Promise.all([work((name) => transaction.objectStore(name)), finished]), patience);
       return result;
     } catch (error) {
       // When everything is called off, this has the reason. The requests only say that they were called off.
@@ -64,7 +77,6 @@ async function inStorage<T>(
       } catch {
         // It was called off already.
       }
-      await finished.catch(() => {});
       throw reason;
     }
   } finally {
@@ -73,7 +85,7 @@ async function inStorage<T>(
 }
 
 const change = (id: string, changes: Partial<Dance>) =>
-  inStorage([DANCES], "readwrite", async (place) => {
+  inStorage([DANCES], "readwrite", PATIENCE.changing, async (place) => {
     const dance: Dance | undefined = await answer(place(DANCES).get(id));
     // Nothing to change when it was deleted, or never fitted.
     if (dance) await answer(place(DANCES).put({ ...dance, ...changes }));
@@ -88,7 +100,7 @@ const nextName = (dances: Dance[]) => {
 
 /** Every saved dance, with the one used last first. */
 export const listDances = () =>
-  inStorage([DANCES, PICTURES], "readonly", async (place) => {
+  inStorage([DANCES, PICTURES], "readonly", PATIENCE.reading, async (place) => {
     const dances: Dance[] = await answer(place(DANCES).getAll());
     dances.sort((one, other) => other.usedAt - one.usedAt);
     return Promise.all(
@@ -99,14 +111,19 @@ export const listDances = () =>
     );
   });
 
-const add = (id: string, video: StoredVideo, duration: number) =>
-  inStorage([DANCES, VIDEOS], "readwrite", async (place) => {
-    const name = nextName(await answer(place(DANCES).getAll()));
-    const dance: Dance = { id, name, duration, usedAt: Date.now(), settings: NEW_DANCE_SETTINGS };
-    await Promise.all([answer(place(DANCES).add(dance)), answer(place(VIDEOS).add(video, id))]);
-  });
+// Up to this size, in bytes, what is in the video is stored, and not the file itself. An iPhone can refuse to store a
+// picked file (bugs.webkit.org 188438), though the page can read it. A larger video could take more memory than a phone has.
+const LARGE = 300_000_000;
 
-const isFull = (error: unknown) => error instanceof DOMException && error.name === "QuotaExceededError";
+const toStore = async (video: Blob): Promise<StoredVideo> => {
+  if (video.size > LARGE) return video;
+  try {
+    return { bytes: await inTime(video.arrayBuffer(), PATIENCE.video), type: video.type };
+  } catch (error) {
+    console.warn("The video can't be read, so its file is stored", error);
+    return video;
+  }
+};
 
 /** Whether a dance was saved. The reason is the browser's own name for what went wrong. */
 export type Saved = { result: "saved" | "no-room" } | { result: "failed"; reason: string };
@@ -114,25 +131,23 @@ export type Saved = { result: "saved" | "no-room" } | { result: "failed"; reason
 /** Saves a new dance with a copy of its video, and names it. Saves nothing at all when that can't be done. */
 export async function addDance(id: string, video: Blob, duration: number): Promise<Saved> {
   try {
-    try {
-      await add(id, video, duration);
-    } catch (error) {
-      if (isFull(error)) throw error;
-      // An iPhone can refuse to store a picked file, as reported for private tabs and others, though the page can read it.
-      // Then what is in the file is stored instead. That takes more memory, so it isn't the first choice.
-      console.warn("The video's file can't be stored, so its contents are", error);
-      await add(id, { bytes: await video.arrayBuffer(), type: video.type }, duration);
-    }
+    const stored = await toStore(video);
+    await inStorage([DANCES, VIDEOS], "readwrite", PATIENCE.video, async (place) => {
+      const others = (await answer<Dance[]>(place(DANCES).getAll())).filter((dance) => dance.id !== id);
+      const dance: Dance = { id, name: nextName(others), duration, usedAt: Date.now(), settings: NEW_DANCE_SETTINGS };
+      await Promise.all([answer(place(DANCES).put(dance)), answer(place(VIDEOS).put(stored, id))]);
+    });
     return { result: "saved" };
   } catch (error) {
     console.warn("The dance can't be saved", error);
-    return isFull(error) ? { result: "no-room" } : { result: "failed", reason: error instanceof Error ? error.name : "unknown" };
+    if (error instanceof DOMException && error.name === "QuotaExceededError") return { result: "no-room" };
+    return { result: "failed", reason: error instanceof Error ? error.name : "unknown" };
   }
 }
 
 /** A dance as it was left. Null when its video is gone. */
 export const openDance = (id: string) =>
-  inStorage([DANCES, VIDEOS], "readonly", async (place) => {
+  inStorage([DANCES, VIDEOS], "readonly", PATIENCE.changing, async (place) => {
     const dance: Dance | undefined = await answer(place(DANCES).get(id));
     const stored: StoredVideo | undefined = await answer(place(VIDEOS).get(id));
     if (!dance || !stored) return null;
@@ -148,13 +163,13 @@ export const saveSettings = (id: string, settings: Settings) => change(id, { set
 export const renameDance = (id: string, name: string) => change(id, { name });
 
 export const savePicture = (id: string, picture: string) =>
-  inStorage([DANCES, PICTURES], "readwrite", async (place) => {
+  inStorage([DANCES, PICTURES], "readwrite", PATIENCE.changing, async (place) => {
     // The dance can be deleted while its picture is being made.
     if (await answer(place(DANCES).getKey(id))) await answer(place(PICTURES).put(picture, id));
   });
 
 /** Deletes a dance and everything kept for it, which frees the space its video used. */
 export const deleteDance = (id: string) =>
-  inStorage([DANCES, PICTURES, VIDEOS], "readwrite", async (place) => {
+  inStorage([DANCES, PICTURES, VIDEOS], "readwrite", PATIENCE.changing, async (place) => {
     await Promise.all([DANCES, PICTURES, VIDEOS].map((name) => answer(place(name).delete(id))));
   });

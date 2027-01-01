@@ -4,8 +4,11 @@ import { MoreIcon } from "./icons";
 
 const LONGEST_NAME = 60;
 
+/** A dance in the list. One without a state is saved. */
+export type DanceTile = ListedDance & { state?: "Saving…" | "Not saved" };
+
 type DanceListProps = {
-  dances: ListedDance[];
+  dances: DanceTile[];
   onOpen: (id: string) => void;
   // A dance was renamed or deleted.
   onChanged: () => Promise<void>;
@@ -30,17 +33,22 @@ export function DanceList({ dances, onOpen, onChanged }: DanceListProps) {
                 {dance.picture && <img src={dance.picture} alt="" className="size-full object-cover" />}
               </span>
               <span className="flex h-11 w-full items-center pr-11 pl-1 font-semibold">
-                <span className="truncate">{dance.name}</span>
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate">{dance.name}</span>
+                  {dance.state && <span className="block text-sm font-medium text-quiet">{dance.state}</span>}
+                </span>
               </span>
             </button>
-            <button
-              type="button"
-              aria-label={`Rename or delete ${dance.name}`}
-              onClick={() => setEditing(dance)}
-              className="absolute right-0 bottom-0 flex size-11 items-center justify-center rounded-key -outline-offset-3"
-            >
-              <MoreIcon />
-            </button>
+            {!dance.state && (
+              <button
+                type="button"
+                aria-label={`Rename or delete ${dance.name}`}
+                onClick={() => setEditing(dance)}
+                className="absolute right-0 bottom-0 flex size-11 items-center justify-center rounded-key -outline-offset-3"
+              >
+                <MoreIcon />
+              </button>
+            )}
           </li>
         ))}
       </ul>
