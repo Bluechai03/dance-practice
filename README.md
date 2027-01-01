@@ -15,7 +15,7 @@ The dancer in the pictures is the sample dance, drawn for this app.
 
 ## Why I'm making it
 
-Hi, I'm Anna. When I learn a dance from TikTok or Instagram, I keep scrubbing back to the same few seconds and lose my place. I tried a few dance apps. One was simple, but picking the part to repeat wasn't ideal. Another had a really good way to pick it, and most of its features were behind a paywall.
+When I learn a dance from TikTok or Instagram, I keep scrubbing back to the same few seconds and lose my place. I tried a few dance apps. One was simple, but picking the part to repeat wasn't ideal. Another had a really good way to pick it, and most of its features were behind a paywall.
 
 I wanted the simple one with the good loop, for free.
 
