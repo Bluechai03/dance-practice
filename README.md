@@ -1,8 +1,8 @@
 # Dance practice
 
-Learn a dance from a video on your phone, one move at a time.
+Learn a dance from a video on your phone. Mirror it, slow it down and loop the part you're learning.
 
-**Try it:** [dance-practice-ten.vercel.app](https://dance-practice-ten.vercel.app). It's free, it's made for a phone, and you don't have to sign in. No video at hand? There's a sample dance in there, and a short guide to show you around.
+[Try it here](https://dance-practice-ten.vercel.app). It's free.
 
 <p>
   <img src="docs/screenshots/first-screen.png" width="200" alt="The first screen: Run it back, with buttons to choose a video, try a sample dance or open the guide">
@@ -11,58 +11,37 @@ Learn a dance from a video on your phone, one move at a time.
   <img src="docs/screenshots/dances.png" width="200" alt="The list of saved dances, with a picture and a name">
 </p>
 
-The dancer in the pictures is the sample dance, drawn for this app.
+My idea, built with [Claude Code](https://claude.com/claude-code).
 
-## Why I'm making it
+## What I decided
 
-When I learn a dance from TikTok or Instagram, I keep scrubbing back to the same few seconds and lose my place.
+- Your videos stay on your phone. The app never uploads them.
+- You pick a video you've saved. I wanted to paste a TikTok link, but that needs a server to fetch the video and it breaks often.
+- You tell the app where the 1 is. I tested the beat finder on my own saved dances and it got one completely wrong.
+- The loop follows your finger and snaps to the 8-counts when you let go. In the first version it jumped from count to count during the drag.
+- The controls stand beside the video, because I didn't want them covering the dance.
 
-I tried a few apps for this. I liked how simple one of them was, but picking the part to repeat wasn't ideal. Another had a really good way to pick it, and then most of its features were behind a paywall. I wanted the simple one with the good loop, for free.
+## Bugs I found on my iPhone
 
-I came up with the app and I decide what goes in it. I try it on my own iPhone with real dances. Built with [Claude Code](https://claude.com/claude-code).
-
-## What you can do with it
-
-Open a dance you've saved and drag the yellow box around the move you keep getting wrong. It repeats straight away. Slow it down as far as a quarter of the speed, and the music keeps its pitch. Mirror it, and you don't have to flip left and right in your head.
-
-Then there's the count. The app listens for the beat, you tell it where the 1 is, and the loop goes from 1 to 1. If there's no beat to hear, tap 1 to 8 yourself.
-
-Close the app and your dance is still there, with the loop, speed and mirror setting you left it on. You can also save your version as a new video: just that move, slowed down and mirrored, with the count on it.
-
-## How it got this way
-
-**I wanted to paste a TikTok link.** That needs a server to fetch the video, it breaks often, and it may go against the platforms' terms. You pick a video you've saved instead, and it never leaves your phone.
-
-**The app guesses the beat, and you have the last word.** I tested it on dances I'd saved. It got some right and one completely wrong.
-
-**The loop used to jump under my finger.** I'd drag it and it would hop from count to count. Now it goes where I drag it, and snaps to the count when I let go.
-
-**The buttons stand beside the video.** I didn't want them covering the dance. Two small ones still float on top, and you can hide all the rest.
-
-## What went wrong on my iPhone
-
-The automated tests passed. Then I opened a dance on my phone, and it wasn't in my list afterwards. Most likely, Safari wouldn't store the video file I picked. The app now stores what's inside the file, and tells you if a dance couldn't be saved. ([#60](https://github.com/Bluechai03/dance-practice/pull/60), [#61](https://github.com/Bluechai03/dance-practice/pull/61))
-
-Before that, loops died at the end of a video and Play did nothing. It looks like an iPhone can stop a video a moment early without saying it has ended. The app now checks the video itself before every frame. ([#32](https://github.com/Bluechai03/dance-practice/pull/32), [#33](https://github.com/Bluechai03/dance-practice/pull/33))
+- My dance wasn't in the list after I opened it. Safari may refuse to store a picked video file. The app now stores the video's contents and tells you when a dance isn't saved. The fixes are [#60](https://github.com/Bluechai03/dance-practice/pull/60) and [#61](https://github.com/Bluechai03/dance-practice/pull/61).
+- Loops stopped at the end of the video and Play did nothing. An iPhone may stop a video before its stated length. The app now checks the video before every frame. The fixes are [#32](https://github.com/Bluechai03/dance-practice/pull/32) and [#33](https://github.com/Bluechai03/dance-practice/pull/33).
 
 ## What's next
 
-It's still early, and even the name is a placeholder.
-
-- [Loops with names](https://github.com/Bluechai03/dance-practice/issues/9). For now you can keep one loop for each dance.
-- [Remembering the count](https://github.com/Bluechai03/dance-practice/issues/51). Today it's gone when you close the dance.
-- [Working without a connection](https://github.com/Bluechai03/dance-practice/issues/10).
-- Filming myself and [watching it next to the original](https://github.com/Bluechai03/dance-practice/issues/12).
+- [Save loops with names](https://github.com/Bluechai03/dance-practice/issues/9)
+- [Remember the 8-counts](https://github.com/Bluechai03/dance-practice/issues/51) after you close a dance
+- [Open the app offline](https://github.com/Bluechai03/dance-practice/issues/10)
+- [Film yourself](https://github.com/Bluechai03/dance-practice/issues/11) and [watch it next to the original](https://github.com/Bluechai03/dance-practice/issues/12)
 
 The full plan is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1).
 
 ## How it's built
 
-Next.js, React, TypeScript and Tailwind CSS, hosted on Vercel. Dances are kept in the browser's own storage (IndexedDB), and [Mediabunny](https://mediabunny.dev) makes the exported video on the phone.
+The app uses Next.js, React, TypeScript and Tailwind CSS, and runs on Vercel. The browser stores the dances in IndexedDB. [Mediabunny](https://mediabunny.dev) makes the exported video on the phone.
 
-The rules for loops, counts and playing are plain functions in [`src/lib`](src/lib), with unit tests beside them. The screens are in [`src/app`](src/app).
+The rules for loops, counts and playback are in [`src/lib`](src/lib), with unit tests beside them. The screens are in [`src/app`](src/app).
 
-### Run it
+## Run it
 
 You need Node 22 or newer and pnpm.
 
@@ -71,7 +50,7 @@ pnpm install
 pnpm dev
 ```
 
-### Check it
+## Check it
 
 ```bash
 pnpm lint
@@ -84,4 +63,4 @@ The first time, the browser tests need `pnpm exec playwright install chromium`. 
 
 The sample dance and its beat are drawn and made by code in [`scripts/sample-dance`](scripts/sample-dance). To change them, edit that code and run `node scripts/sample-dance/make.mjs`, which needs `ffmpeg`.
 
-[The same checks](.github/workflows/checks.yml) run on every pull request. Automated browsers don't handle video and sound the way an iPhone does, and changes to those are also tried on a real one.
+[GitHub runs the same checks](.github/workflows/checks.yml) on every pull request. Automated browsers don't play video and sound the way an iPhone does. I try those changes on my own iPhone too.
