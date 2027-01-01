@@ -36,7 +36,6 @@ There's also a short guide for saving a dance from TikTok or Instagram first.
 
 - **Your videos stay on your phone.** They're opened, kept and even exported there. There is no server that receives them.
 - **You pick a saved video instead of pasting a link.** I wanted links at first. They would need a server to fetch the video, they break often, and they may go against the platforms' terms.
-- **No scoring.** I don't think learning a dance needs judging.
 - **The controls stand beside the video.** I didn't want them covering the dance. Only two small ones float on top, and you can hide everything else.
 - **You set the 1.** I tested the beat finder on my own saved dances. Some were right and one was completely wrong. Now the app only suggests the beat, and you have the last word.
 - **The loop follows your finger, then snaps.** In the first version it jumped from count to count while I dragged. After trying it I asked for it to move freely and snap when I let go.
