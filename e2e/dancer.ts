@@ -4,7 +4,13 @@ import type { Page } from "@playwright/test";
 
 export const sample = (name: string) => path.join(__dirname, "samples", name);
 
+export const showDances = (page: Page) => page.getByRole("button", { name: "Dances" }).click();
+
+export const openDance = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+
+// From the practice screen, the way to another video is the list of dances.
 export const pickVideo = async (page: Page, file: Parameters<Page["setInputFiles"]>[1]) => {
+  if (await page.locator("video").isVisible()) await showDances(page);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: /video/i }).click();
   await (await chooser).setFiles(file);

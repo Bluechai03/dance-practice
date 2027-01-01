@@ -23,7 +23,7 @@ Preconditions:
 - **Playing.** Run `$C click "Play"`, `$C wait-video playing`, `$C screen-lock` and `$C shot screen-stays-on/playing`. `held` is `1`.
 - **Paused.** Run `$C click "Pause"`, `$C wait-video paused` and `$C screen-lock`. `held` is `0`.
 - **Ended.** Run `$C click "Play"`, `$C wait-video ended`, `$C screen-lock` and `$C shot screen-stays-on/ended`. `held` is `0`.
-- **Changed.** Run `$C click "Play"`, `$C wait-video playing`, `$C pick "Change video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start` and `$C screen-lock`. `held` is `0`.
+- **Changed.** Run `$C click "Play"`, `$C wait-video playing`, `$C click "Dances"`, `$C pick "Choose a video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start` and `$C screen-lock`. `held` is `0`.
 
 ## Gotchas
 

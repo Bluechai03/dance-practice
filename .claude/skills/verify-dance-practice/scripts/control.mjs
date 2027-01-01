@@ -301,7 +301,25 @@ async function keepRunning(run) {
 
   const commands = {
     doctor: async () => ({ url: page.url(), errors }),
-    open: async () => void (await page.goto("/", { waitUntil: "networkidle" })),
+    open: async () => {
+      await page.goto("/", { waitUntil: "networkidle" });
+      // Starts as a new dancer, without the dances of an earlier recipe.
+      await page.evaluate(
+        () =>
+          new Promise((resolve, reject) => {
+            const request = indexedDB.deleteDatabase("dance-practice");
+            request.onsuccess = resolve;
+            request.onerror = reject;
+          }),
+      );
+      await page.reload({ waitUntil: "networkidle" });
+    },
+    reopen: async () => void (await page.goto("/", { waitUntil: "networkidle" })),
+    write: async (text) => void (await page.getByRole("textbox").fill(text)),
+    dances: async () =>
+      page.getByRole("main").getByRole("listitem").evaluateAll((items) =>
+        items.map((item) => ({ name: item.innerText, picture: !!item.querySelector("img")?.naturalWidth })),
+      ),
     pick: async (name, file) => {
       const full = path.resolve(root, file);
       if (!fs.existsSync(full)) throw new Error(`No file at ${full}`);
