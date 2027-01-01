@@ -48,6 +48,8 @@ export function Practice() {
   // The one that is open now, for work that finishes later.
   const openedId = useRef<string>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The browser's own word for why saving failed. It helps to find out what a phone did.
+  const [reason, setReason] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   useWakeLock(playing);
@@ -111,9 +113,12 @@ export function Practice() {
 
   // Only a video that turned out to open is saved.
   const saveNew = async ({ id, video }: OpenedDance, duration: number) => {
-    const result = await addDance(id, video, duration);
+    const saved = await addDance(id, video, duration);
     // A large video takes a while, and the dancer may have left it by now.
-    if (result !== "saved") return setProblem(openedId.current === id ? result : "not-saved");
+    if (saved.result !== "saved") {
+      setReason(saved.result === "failed" ? saved.reason : null);
+      return setProblem(openedId.current === id ? saved.result : "not-saved");
+    }
     await finishing(async () => {
       await refresh();
       await addPicture(id, video, duration);
@@ -143,6 +148,7 @@ export function Practice() {
   const message: ReactNode = problem && (
     <>
       {MESSAGES[problem][0]} <span className="inline-block">{MESSAGES[problem][1]}</span>
+      {problem === "failed" && reason && ` (${reason})`}
     </>
   );
 

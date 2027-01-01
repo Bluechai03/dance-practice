@@ -12,6 +12,9 @@ export const NEW_DANCE_SETTINGS: Settings = { mirrored: false, speed: 1, loop: n
 /** One saved dance. `duration` is the video's length in seconds, or 0 when it doesn't say. `usedAt` is in milliseconds. */
 type Dance = { id: string; name: string; duration: number; usedAt: number; settings: Settings };
 
+/** The file itself, or what is in it when the phone refused the file. */
+type StoredVideo = Blob | { bytes: ArrayBuffer; type: string };
+
 /** A dance as the list shows it. The picture is an image address, or null until there is one. */
 export type ListedDance = Pick<Dance, "id" | "name"> & { picture: string | null };
 
@@ -54,7 +57,15 @@ async function inStorage<T>(
       return result;
     } catch (error) {
       // When everything is called off, this has the reason. The requests only say that they were called off.
-      throw transaction.error ?? error;
+      const reason = transaction.error ?? error;
+      try {
+        // Some failures leave the rest standing, which would keep a dance without its video.
+        transaction.abort();
+      } catch {
+        // It was called off already.
+      }
+      await finished.catch(() => {});
+      throw reason;
     }
   } finally {
     connection.close();
@@ -88,18 +99,34 @@ export const listDances = () =>
     );
   });
 
-/** Saves a new dance with a copy of its video, and names it. Saves nothing at all when the video doesn't fit. */
-export async function addDance(id: string, video: Blob, duration: number): Promise<"saved" | "no-room" | "failed"> {
+const add = (id: string, video: StoredVideo, duration: number) =>
+  inStorage([DANCES, VIDEOS], "readwrite", async (place) => {
+    const name = nextName(await answer(place(DANCES).getAll()));
+    const dance: Dance = { id, name, duration, usedAt: Date.now(), settings: NEW_DANCE_SETTINGS };
+    await Promise.all([answer(place(DANCES).add(dance)), answer(place(VIDEOS).add(video, id))]);
+  });
+
+const isFull = (error: unknown) => error instanceof DOMException && error.name === "QuotaExceededError";
+
+/** Whether a dance was saved. The reason is the browser's own name for what went wrong. */
+export type Saved = { result: "saved" | "no-room" } | { result: "failed"; reason: string };
+
+/** Saves a new dance with a copy of its video, and names it. Saves nothing at all when that can't be done. */
+export async function addDance(id: string, video: Blob, duration: number): Promise<Saved> {
   try {
-    await inStorage([DANCES, VIDEOS], "readwrite", async (place) => {
-      const name = nextName(await answer(place(DANCES).getAll()));
-      const dance: Dance = { id, name, duration, usedAt: Date.now(), settings: NEW_DANCE_SETTINGS };
-      await Promise.all([answer(place(DANCES).add(dance)), answer(place(VIDEOS).add(video, id))]);
-    });
-    return "saved";
+    try {
+      await add(id, video, duration);
+    } catch (error) {
+      if (isFull(error)) throw error;
+      // An iPhone can refuse to store a picked file, as reported for private tabs and others, though the page can read it.
+      // Then what is in the file is stored instead. That takes more memory, so it isn't the first choice.
+      console.warn("The video's file can't be stored, so its contents are", error);
+      await add(id, { bytes: await video.arrayBuffer(), type: video.type }, duration);
+    }
+    return { result: "saved" };
   } catch (error) {
     console.warn("The dance can't be saved", error);
-    return error instanceof DOMException && error.name === "QuotaExceededError" ? "no-room" : "failed";
+    return isFull(error) ? { result: "no-room" } : { result: "failed", reason: error instanceof Error ? error.name : "unknown" };
   }
 }
 
@@ -107,8 +134,10 @@ export async function addDance(id: string, video: Blob, duration: number): Promi
 export const openDance = (id: string) =>
   inStorage([DANCES, VIDEOS], "readonly", async (place) => {
     const dance: Dance | undefined = await answer(place(DANCES).get(id));
-    const video: Blob | undefined = await answer(place(VIDEOS).get(id));
-    return dance && video ? { video, duration: dance.duration, settings: dance.settings } : null;
+    const stored: StoredVideo | undefined = await answer(place(VIDEOS).get(id));
+    if (!dance || !stored) return null;
+    const video = stored instanceof Blob ? stored : new Blob([stored.bytes], { type: stored.type });
+    return { video, duration: dance.duration, settings: dance.settings };
   });
 
 /** Puts a dance first in the list. Apart from opening it, so that a full phone can't keep a dance closed. */
