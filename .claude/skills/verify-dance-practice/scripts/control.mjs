@@ -23,6 +23,7 @@ const usage = `control.mjs <command>
   launch                     build the app, start it and open it at iPhone size
   doctor                     read-only check that this run is worth driving
   open                       load the app from the start
+  first-visit                load the app as on the very first visit, with the guide
   pick <button> <file>       tap a button that opens the file picker, and choose a file
   click <button>             tap a button by its exact name
   reopen                     load the app again with its saved dances
@@ -303,21 +304,28 @@ async function keepRunning(run) {
   };
   const screenLock = () => page.evaluate(() => ({ held: window.verifyScreenLocks }));
 
+  const startAsNew = async ({ guideSeen }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    // Starts as a new dancer, without the dances of an earlier recipe.
+    await page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const request = indexedDB.deleteDatabase("dance-practice");
+          request.onsuccess = resolve;
+          request.onerror = reject;
+        }),
+    );
+    await page.evaluate((seen) => {
+      if (seen) localStorage.setItem("guide-seen", "yes");
+      else localStorage.removeItem("guide-seen");
+    }, guideSeen);
+    await page.reload({ waitUntil: "networkidle" });
+  };
+
   const commands = {
     doctor: async () => ({ url: page.url(), errors }),
-    open: async () => {
-      await page.goto("/", { waitUntil: "networkidle" });
-      // Starts as a new dancer, without the dances of an earlier recipe.
-      await page.evaluate(
-        () =>
-          new Promise((resolve, reject) => {
-            const request = indexedDB.deleteDatabase("dance-practice");
-            request.onsuccess = resolve;
-            request.onerror = reject;
-          }),
-      );
-      await page.reload({ waitUntil: "networkidle" });
-    },
+    open: () => startAsNew({ guideSeen: true }),
+    "first-visit": () => startAsNew({ guideSeen: false }),
     reopen: async () => void (await page.goto("/", { waitUntil: "networkidle" })),
     write: async (text) => void (await page.getByRole("textbox").fill(text)),
     dances: async () =>

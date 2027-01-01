@@ -11,6 +11,11 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // A dancer who has been here before. Only e2e/guide.spec.ts tests the very first visit.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "guide-seen", value: "yes" }] }],
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

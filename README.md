@@ -2,12 +2,13 @@
 
 A free web app for learning a dance from a video on your phone. Mirror it, slow it down, and repeat one move until you have it.
 
-**Try it:** [dance-practice-ten.vercel.app](https://dance-practice-ten.vercel.app). It's made for a phone. No video at hand? Tap **Try a sample dance** on the first screen. There's no sign-in, and your videos are never uploaded.
+**Try it:** [dance-practice-ten.vercel.app](https://dance-practice-ten.vercel.app). It's made for a phone. No video at hand? There's a sample dance to try, and a short guide shows you around the first time. There's no sign-in, and your videos are never uploaded.
 
 <p>
-  <img src="docs/screenshots/practice.png" width="250" alt="Practising: the video is mirrored at half speed, and one 8-count repeats between two yellow handles on the filmstrip">
-  <img src="docs/screenshots/eight-counts.png" width="250" alt="Setting the 8-counts: the number 1 shows over the video, with buttons to mark the 1, tap 1 to 8, or move the count">
-  <img src="docs/screenshots/dances.png" width="250" alt="The list of saved dances, with a picture and a name">
+  <img src="docs/screenshots/first-screen.png" width="200" alt="The first screen: Run it back, with buttons to choose a video, try a sample dance or open the guide">
+  <img src="docs/screenshots/practice.png" width="200" alt="Practising: the video is mirrored at half speed, and one 8-count repeats between two yellow handles on the filmstrip">
+  <img src="docs/screenshots/eight-counts.png" width="200" alt="Setting the 8-counts: the number 1 shows over the video, with buttons to mark the 1, tap 1 to 8, or move the count">
+  <img src="docs/screenshots/dances.png" width="200" alt="The list of saved dances, with a picture and a name">
 </p>
 
 The dancer in the pictures is the sample dance, drawn for this app.

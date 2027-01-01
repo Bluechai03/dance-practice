@@ -9,6 +9,7 @@ import { createPlayback, type Playback } from "@/lib/playback";
 import { CountNumber, CountPanel } from "./count-panel";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
+import type { GuidePart } from "./guide";
 import { DancesIcon, EightCountIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon, SaveIcon } from "./icons";
 import { LoopEnds } from "./loop-ends";
 import { SavePanel } from "./save-panel";
@@ -28,6 +29,8 @@ type PlayerProps = {
   settings: Settings;
   // Something the dancer has to know now.
   message: ReactNode;
+  // The guide for new dancers: the part of the screen it talks about, and its card, which lies on the video.
+  guide?: { part: GuidePart; card: ReactNode };
   // The video can be shown. Its length is in seconds, or 0 when it doesn't say.
   onOpened: (duration: number) => void;
   onSettingsChange: (settings: Settings) => Promise<void>;
@@ -44,6 +47,7 @@ export function Player({
   settings,
   playing,
   message,
+  guide,
   onOpened,
   onSettingsChange,
   onPlayingChange,
@@ -103,6 +107,18 @@ export function Player({
   const [countWanted, setCountWanted] = useState(false);
   const music = useMusic(videoUrl, countWanted);
   const [controlsHidden, setControlsHidden] = useState(false);
+
+  // A panel that was opened for one step of the guide would cover the filmstrip in the next.
+  const [guidedPart, setGuidedPart] = useState(guide?.part);
+  if (guide?.part !== guidedPart) {
+    setGuidedPart(guide?.part);
+    setPanel(null);
+  }
+  // During the guide, only the part it talks about can be used. The video can always be played.
+  const lit = (part: GuidePart | null) => {
+    if (!guide) return {};
+    return part === guide.part ? { "data-guide": "here" } : { "data-guide": "later", inert: true };
+  };
 
   // Ready before the video can report anything.
   const playback = useRef<Playback>(null);
@@ -243,6 +259,7 @@ export function Player({
             title="Switch between your settings and the original video"
             aria-pressed={original}
             onClick={() => setOriginal(!original)}
+            {...lit(null)}
           />
         )}
         {/* The original is the video as it was made, without a count, unless the count is being set. */}
@@ -253,6 +270,7 @@ export function Player({
           aria-label={controlsHidden ? "Show controls" : "Hide controls"}
           title={controlsHidden ? "Show the controls" : "Hide the controls and fill the screen"}
           onClick={toggleControls}
+          {...lit(null)}
         />
       </div>
       {message && (
@@ -263,13 +281,15 @@ export function Player({
           {message}
         </p>
       )}
+      {guide?.card}
       <div className="tools">
         <div className="tool-group flex-5 block-tools:flex-none">
-          <Tool icon={<DancesIcon />} label="Dances" title="Go to your dances" onClick={onShowDances} />
+          <Tool icon={<DancesIcon />} label="Dances" title="Go to your dances" onClick={onShowDances} {...lit(null)} />
           <Tool
             icon={<MirrorIcon />}
             label="Mirror"
             aria-pressed={mirrored}
+            {...lit("mirror")}
             onClick={() => setMirrored(!mirrored)}
             className="aria-pressed:bg-on aria-pressed:text-on-ink"
           />
@@ -278,6 +298,7 @@ export function Player({
             label="Loop"
             title="Repeat one move"
             aria-pressed={loop !== null}
+            {...lit("loop")}
             aria-disabled={duration === null}
             onClick={toggleLoop}
             className="aria-disabled:text-ink/40 aria-pressed:bg-loop aria-pressed:text-on-ink"
@@ -288,6 +309,7 @@ export function Player({
             label="8-count"
             title="Split the dance into 8-counts"
             aria-expanded={countOpen}
+            {...lit("count")}
             // Without a known length, there's no filmstrip to show them on.
             aria-disabled={!duration}
             onClick={() => {
@@ -304,6 +326,7 @@ export function Player({
             label="Save"
             title="Save a video of what you see"
             aria-expanded={panel === "save"}
+            {...lit(null)}
             aria-disabled={duration === null}
             onClick={() => {
               if (panel === "save") closePanel();
@@ -313,6 +336,7 @@ export function Player({
           />
         </div>
         <QuickSpeeds
+          {...lit("speed")}
           speed={speed}
           onChange={setSpeed}
           exactOpen={panel === "exact"}
@@ -323,11 +347,16 @@ export function Player({
           icon={playing ? <PauseIcon /> : <PlayIcon />}
           label={playing ? "Pause" : "Play"}
           onClick={toggle}
+          data-guide={guide?.part === "play" ? "here" : undefined}
           className="bg-action text-action-ink"
         />
       </div>
       <div className="dock">
-        <div inert={panel !== null} className="h-full">
+        <div
+          inert={panel !== null}
+          data-guide={guide?.part === "filmstrip" ? "here" : undefined}
+          className="h-full rounded-tile data-[guide=here]:-outline-offset-3!"
+        >
           {!!duration && (
             <Filmstrip
               video={video}
