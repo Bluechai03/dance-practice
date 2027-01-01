@@ -33,6 +33,9 @@ const usage = `control.mjs <command>
   drag-marker <pixels>       drag the place marker sideways; a minus sign goes left
   drag-loop <part> <pixels>  drag start, end or whole sideways; a minus sign goes left
   loop                       print where the loop starts and ends
+  save-video                 save the video that is ready, next to the evidence, and print its place and size
+  tap-count <tempo> <from>   tap 1 to 8 in the open tap area, from this second of the video, at beats a minute
+  count                      print what the 8-count panel says, the number over the video, and the filmstrip's lines
   leave                      put the browser in the background
   come-back [frozen]         return to it, with a video that no longer moves if "frozen"
   offline, online            cut the connection, or bring it back
@@ -310,6 +313,13 @@ async function keepRunning(run) {
     click: async (name) => void (await button(name).click()),
     offline: async () => void (await context.setOffline(true)),
     online: async () => void (await context.setOffline(false)),
+    "save-video": async () => {
+      const download = page.waitForEvent("download");
+      await page.getByRole("button", { name: /^Save video/ }).click();
+      const file = path.join(run.evidence, (await download).suggestedFilename());
+      await (await download).saveAs(file);
+      return { file, bytes: fs.statSync(file).size };
+    },
     "tap-video": async () => void (await video.click()),
     "tap-filmstrip": async (percent) => {
       const { x, y, width, height } = await page.getByTestId("filmstrip").boundingBox();
@@ -383,6 +393,23 @@ async function keepRunning(run) {
     loop: async () => {
       const whole = page.getByRole("slider", { name: "Whole loop" });
       return (await whole.count()) ? whole.getAttribute("aria-valuetext") : null;
+    },
+    "tap-count": async (tempo, from) => {
+      const area = await page.getByRole("button", { name: /Tap on every beat/ }).boundingBox();
+      for (let tap = 0; tap < 8; tap += 1) {
+        // The video's own time, so it doesn't matter how slowly it plays here.
+        const moment = Number(from) + (tap * 60) / Number(tempo);
+        await page.waitForFunction((moment) => document.querySelector("video").currentTime >= moment, moment);
+        await page.touchscreen.tap(area.x + area.width / 2, area.y + area.height / 2);
+      }
+    },
+    count: async () => {
+      const text = async (part) => ((await part.count()) ? part.textContent() : null);
+      return {
+        says: await text(page.getByRole("group", { name: "8-count" }).getByRole("status")),
+        number: await text(page.getByTestId("count-number")),
+        lines: await page.getByTestId("count-line").count(),
+      };
     },
     leave: async () => void (await page.evaluate(() => window.verifySetAway(true))),
     "come-back": async (how) => {

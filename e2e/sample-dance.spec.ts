@@ -46,6 +46,20 @@ test("the sample dance loops", async ({ page }) => {
   expect(await isPlaying(page)).toBe(true);
 });
 
+test("the app hears the sample's beat, and a loop covers one of its 8-counts", async ({ page }) => {
+  await page.goto("/");
+  await tryIt(page);
+  await expect(page.getByTestId("filmstrip")).toBeVisible();
+
+  await button(page, "8-count").click();
+  await expect(page.getByText("100 beats a minute. Now tap “This is 1” on a 1.")).toBeVisible();
+  await button(page, "This is 1").click();
+  await button(page, "Done").click();
+  await button(page, "Loop").click();
+
+  await expect(page.getByRole("slider", { name: "Loop end" })).toHaveAttribute("aria-valuetext", "0:04.8");
+});
+
 test("while the sample is on its way the screen says so, and nothing moves", async ({ page }) => {
   let arrive = () => {};
   const arrived = new Promise<void>((resolve) => (arrive = resolve));

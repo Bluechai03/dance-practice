@@ -35,6 +35,13 @@ export const LoopIcon = () => (
   </Icon>
 );
 
+// An 8, as on a digital clock.
+export const EightCountIcon = () => (
+  <Icon>
+    <path d="M7 3h10v18H7zM7 12h10" />
+  </Icon>
+);
+
 export const SlidersIcon = () => (
   <Icon>
     <path d="M2 7h11M19 7h3M2 17h3M11 17h11M13 4h6v6h-6zM5 14h6v6H5z" />
@@ -44,6 +51,13 @@ export const SlidersIcon = () => (
 export const ChangeVideoIcon = () => (
   <Icon>
     <path d="M12 20H4V4h16v8M18 15v7M14.5 18.5h7" />
+  </Icon>
+);
+
+// An arrow into a tray.
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 16v5h16v-5" />
   </Icon>
 );
 
