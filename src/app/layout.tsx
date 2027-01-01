@@ -6,7 +6,7 @@ import "./globals.css";
 const tiktokSans = TikTok_Sans({ subsets: ["latin"], axes: ["opsz", "wdth"], variable: "--font-tiktok-sans" });
 
 export const metadata: Metadata = {
-  title: "Dance practice",
+  title: "Andagain",
   description: "Learn a dance from a video you've saved.",
   // Not ready to be found yet.
   robots: { index: false },

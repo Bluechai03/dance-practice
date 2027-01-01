@@ -1,11 +1,11 @@
-# Dance practice
+# Andagain
 
 Learn a dance from a video on your phone. Mirror it, slow it down and loop the part you're learning.
 
 [Try it here](https://dance-practice-ten.vercel.app). It's free.
 
 <p>
-  <img src="docs/screenshots/first-screen.png" width="200" alt="The first screen: Run it back, with buttons to choose a video, try a sample dance or open the guide">
+  <img src="docs/screenshots/first-screen.png" width="200" alt="The first screen: the Andagain logo and Run it back, with buttons to choose a video, try a sample dance or open the guide">
   <img src="docs/screenshots/practice.png" width="200" alt="Practising: the video is mirrored at half speed, and one 8-count repeats between two yellow handles on the filmstrip">
   <img src="docs/screenshots/eight-counts.png" width="200" alt="Setting the 8-counts: the number 1 shows over the video, with buttons to mark the 1, tap 1 to 8, or move the count">
   <img src="docs/screenshots/dances.png" width="200" alt="The list of saved dances, with a picture and a name">
