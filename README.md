@@ -1,8 +1,45 @@
 # Dance practice
 
-Learn a dance from a video you've saved. It's an early version with a working name: for now it opens a video, plays it, mirrors it, slows it down, repeats one move, splits the dance into 8-counts and saves a video of it as you set it. It keeps your dances, each as you left it. Videos stay on your device and are never uploaded. Without one at hand, there is a sample dance to try. A six-step guide on that dance shows on the first visit, and the Guide button starts it again.
+Learn a dance from a video on your phone. Mirror it, slow it down and loop the part you're learning.
 
-What the first version will do is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1), and the work is split into [issues](https://github.com/Bluechai03/dance-practice/issues).
+[Try it here](https://dance-practice-ten.vercel.app). It's free.
+
+<p>
+  <img src="docs/screenshots/first-screen.png" width="200" alt="The first screen: Run it back, with buttons to choose a video, try a sample dance or open the guide">
+  <img src="docs/screenshots/practice.png" width="200" alt="Practising: the video is mirrored at half speed, and one 8-count repeats between two yellow handles on the filmstrip">
+  <img src="docs/screenshots/eight-counts.png" width="200" alt="Setting the 8-counts: the number 1 shows over the video, with buttons to mark the 1, tap 1 to 8, or move the count">
+  <img src="docs/screenshots/dances.png" width="200" alt="The list of saved dances, with a picture and a name">
+</p>
+
+My idea, built with [Claude Code](https://claude.com/claude-code).
+
+## What I decided
+
+- Your videos stay on your phone. The app never uploads them.
+- You pick a video you've saved. I wanted to paste a TikTok link, but that needs a server to fetch the video and it breaks often.
+- You tell the app where the 1 is. I tested the beat finder on my own saved dances and it got one completely wrong.
+- The loop follows your finger and snaps to the 8-counts when you let go. In the first version it jumped from count to count during the drag.
+- The controls stand beside the video, because I didn't want them covering the dance.
+
+## Bugs I found on my iPhone
+
+- My dance wasn't in the list after I opened it. Safari may refuse to store a picked video file. The app now stores the video's contents and tells you when a dance isn't saved. The fixes are [#60](https://github.com/Bluechai03/dance-practice/pull/60) and [#61](https://github.com/Bluechai03/dance-practice/pull/61).
+- Loops stopped at the end of the video and Play did nothing. An iPhone may stop a video before its stated length. The app now checks the video before every frame. The fixes are [#32](https://github.com/Bluechai03/dance-practice/pull/32) and [#33](https://github.com/Bluechai03/dance-practice/pull/33).
+
+## What's next
+
+- [Save loops with names](https://github.com/Bluechai03/dance-practice/issues/9)
+- [Remember the 8-counts](https://github.com/Bluechai03/dance-practice/issues/51) after you close a dance
+- [Open the app offline](https://github.com/Bluechai03/dance-practice/issues/10)
+- [Film yourself](https://github.com/Bluechai03/dance-practice/issues/11) and [watch it next to the original](https://github.com/Bluechai03/dance-practice/issues/12)
+
+The full plan is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1).
+
+## How it's built
+
+The app uses Next.js, React, TypeScript and Tailwind CSS, and runs on Vercel. The browser stores the dances in IndexedDB. [Mediabunny](https://mediabunny.dev) makes the exported video on the phone.
+
+The rules for loops, counts and playback are in [`src/lib`](src/lib), with unit tests beside them. The screens are in [`src/app`](src/app).
 
 ## Run it
 
@@ -24,6 +61,6 @@ pnpm test:e2e   # builds the app and tries it in a phone-sized browser
 
 The first time, the browser tests need `pnpm exec playwright install chromium`. The sample videos in `e2e/samples` are test patterns made for this repo.
 
-The sample dance and its beat are drawn and made by code in `scripts/sample-dance`. To change them, edit that code and run `node scripts/sample-dance/make.mjs`, which needs `ffmpeg`.
+The sample dance and its beat are drawn and made by code in [`scripts/sample-dance`](scripts/sample-dance). To change them, edit that code and run `node scripts/sample-dance/make.mjs`, which needs `ffmpeg`.
 
-Automated browsers don't handle video and sound the way an iPhone does, so changes to those are also tried on a real one.
+[GitHub runs the same checks](.github/workflows/checks.yml) on every pull request. Automated browsers don't play video and sound the way an iPhone does. I try those changes on my own iPhone too.
