@@ -43,7 +43,15 @@ test.describe("on the very first visit", () => {
     await button(page, "This is 1").click();
     await expect(page.getByTestId("count-number")).toBeVisible();
 
+    // The dancer can go on practising, with everything still set.
     await button(page, "Finish").click();
+    await expect(page.getByRole("region", { name: "Guide" })).toBeHidden();
+    await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
+    await expect(button(page, "0.5×")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("slider", { name: "Loop end" })).toBeVisible();
+    await expect(page.getByTestId("count-number")).toBeVisible();
+
+    await showDances(page);
     await expect(button(page, "Choose a video")).toBeVisible();
     await expect(page.getByRole("listitem")).toHaveCount(0);
   });

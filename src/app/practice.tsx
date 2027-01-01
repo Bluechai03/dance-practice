@@ -256,7 +256,7 @@ export function Practice() {
           message={message}
           guide={
             typeof guide === "number"
-              ? { part: guidePart(guide), card: <GuideCard step={guide} onStep={setGuide} onEnd={() => showDances()} /> }
+              ? { part: guidePart(guide), card: <GuideCard step={guide} onStep={setGuide} onSkip={() => showDances()} onFinish={() => setGuide(null)} /> }
               : undefined
           }
           onOpened={(duration) => !isSaved && !opened.isSample && void saveNew(opened, duration)}
