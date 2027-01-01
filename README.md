@@ -2,7 +2,7 @@
 
 A free web app for learning a dance from a video on your phone. Mirror it, slow it down, and repeat one move until you have it.
 
-**Try it:** [dance-practice-ten.vercel.app](https://dance-practice-ten.vercel.app). It's made for a phone. There's no sign-in, and your videos are never uploaded.
+**Try it:** [dance-practice-ten.vercel.app](https://dance-practice-ten.vercel.app). It's made for a phone. No video at hand? Tap **Try a sample dance** on the first screen. There's no sign-in, and your videos are never uploaded.
 
 <p>
   <img src="docs/screenshots/practice.png" width="250" alt="Practising: the video is mirrored at half speed, and one 8-count repeats between two yellow handles on the filmstrip">
@@ -10,7 +10,7 @@ A free web app for learning a dance from a video on your phone. Mirror it, slow 
   <img src="docs/screenshots/dances.png" width="250" alt="The list of saved dances, with a picture and a name">
 </p>
 
-The dancer in the pictures is drawn for this app.
+The dancer in the pictures is the sample dance, drawn for this app.
 
 ## Why I'm making it
 
@@ -83,5 +83,7 @@ pnpm test:e2e   # builds the app and tries it in a phone-sized browser
 ```
 
 The first time, the browser tests need `pnpm exec playwright install chromium`. The sample videos in `e2e/samples` are test patterns made for this repo.
+
+The sample dance and its beat are drawn and made by code in [`scripts/sample-dance`](scripts/sample-dance). To change them, edit that code and run `node scripts/sample-dance/make.mjs`, which needs `ffmpeg`.
 
 [The same checks](.github/workflows/checks.yml) run on every pull request. Automated browsers don't handle video and sound the way an iPhone does, and changes to those are also tried on a real one.

@@ -9,8 +9,16 @@ type StartProps = {
   onGuide: () => void;
 };
 
-// What a new dancer sees: one line on what to do, and the buttons to do it.
-export function FirstScreen({ message, ...actions }: StartProps) {
+type FirstScreenProps = StartProps & {
+  // The sample dance is on its way.
+  sampleOpening: boolean;
+  onSample: () => void;
+};
+
+const quietButton = "min-h-12 self-start text-left font-semibold underline decoration-2 underline-offset-4";
+
+// What a new dancer sees: one line on what to do, and the buttons to do it, or to try the app without a video.
+export function FirstScreen({ message, sampleOpening, onSample, ...actions }: FirstScreenProps) {
   return (
     <div className="start-screen">
       <div className="beside:w-min">
@@ -19,7 +27,7 @@ export function FirstScreen({ message, ...actions }: StartProps) {
           back
         </h1>
         <p className="pt-5 text-lg text-quiet short:pt-3">
-          Use a video saved on your phone. <span className="inline-block">It’s never uploaded.</span>
+          Use a video you’ve saved. <span className="inline-block">It’s never uploaded.</span>
         </p>
       </div>
       <div className="flex min-h-0 w-full flex-1 flex-col sm:max-w-md beside:mt-0! beside:max-w-none">
@@ -29,7 +37,18 @@ export function FirstScreen({ message, ...actions }: StartProps) {
           </p>
         )}
         <Count className="-mb-12 min-h-0 flex-1 max-sm:-mx-2 short:-mb-8" />
-        <PickButtons className="pt-16! short:pt-11!" {...actions} />
+        <PickButtons className="pt-16! short:pt-11!" {...actions}>
+          <button
+            type="button"
+            onClick={onSample}
+            aria-disabled={sampleOpening}
+            className={`${quietButton} aria-disabled:no-underline`}
+          >
+            <span aria-live="polite" className={sampleOpening ? "motion-safe:animate-pulse" : ""}>
+              {sampleOpening ? "Opening the sample dance…" : "Try a sample dance"}
+            </span>
+          </button>
+        </PickButtons>
       </div>
     </div>
   );
@@ -66,17 +85,16 @@ export function DancesScreen({ dances, onOpen, onChanged, message, ...actions }:
   );
 }
 
-function PickButtons({ className = "", onPick, onGuide }: Omit<StartProps, "message"> & { className?: string }) {
+type PickButtonsProps = Omit<StartProps, "message"> & { className?: string; children?: ReactNode };
+
+function PickButtons({ className = "", children, onPick, onGuide }: PickButtonsProps) {
   return (
     <div className={`sheet relative flex shrink-0 flex-col ${className}`}>
-      <button type="button" onClick={onPick} className="main-button">
+      <button type="button" onClick={onPick} className="mb-2 main-button">
         Choose a video
       </button>
-      <button
-        type="button"
-        onClick={onGuide}
-        className="mt-2 min-h-12 self-start text-left font-semibold underline decoration-2 underline-offset-4"
-      >
+      {children}
+      <button type="button" onClick={onGuide} className={quietButton}>
         Save one from TikTok or Instagram
       </button>
     </div>
