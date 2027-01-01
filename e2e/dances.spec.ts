@@ -260,3 +260,48 @@ test("a dance still opens when the phone has no room left for anything", async (
   await button(page, "Play").click();
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
 });
+
+// Two ways in which an iPhone is known to refuse a picked file. Everything else can still be stored.
+for (const how of ["at once", "after a moment"]) {
+  test(`a dance is saved when the phone refuses to store the picked file ${how}`, async ({ page }) => {
+    await page.addInitScript((how) => {
+      const { add } = IDBObjectStore.prototype;
+      IDBObjectStore.prototype.add = function (value, key) {
+        if (!(value instanceof Blob)) return add.call(this, value, key);
+        if (how === "at once") throw new DOMException("BlobURLs are not yet supported", "DataCloneError");
+        // Adding the same thing twice fails the way any refused request does.
+        add.call(this, 0, key);
+        return add.call(this, 0, key);
+      };
+    }, how);
+    await page.goto("/");
+    await pickVideo(page, sample("vertical.webm"));
+    await button(page, "Mirror").click();
+    await showDances(page);
+    await expect.poll(() => names(page)).toEqual(["Dance 1"]);
+
+    await page.reload();
+    await openDance(page, "Dance 1");
+
+    await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Play").click();
+    await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+  });
+}
+
+test("when nothing of a video can be stored, no empty dance is left in the list, and the reason shows", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { add } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.add = function (value, key) {
+      if (this.name === "videos") throw new DOMException("refused", "DataCloneError");
+      return add.call(this, value, key);
+    };
+  });
+  await page.goto("/");
+  await pickVideo(page, sample("vertical.webm"));
+
+  await expect(page.getByText("This dance can’t be saved here. You can still practise it now. (DataCloneError)")).toBeVisible();
+  await showDances(page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Run it back" })).toBeVisible();
+});
