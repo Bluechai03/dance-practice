@@ -7,6 +7,9 @@ test("a new dance is saved by itself and is there after the app was closed", asy
   await page.goto("/");
   await pickVideo(page, sample("vertical.webm"));
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  // Copying the video takes a moment. Until then, the list says that it's being saved.
+  await showDances(page);
+  await expect.poll(() => names(page)).toEqual(["Dance 1"]);
 
   await page.reload();
 
