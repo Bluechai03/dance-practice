@@ -26,6 +26,7 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 
 ## Features
 
+- [Guide](./guide.md): the six steps a new dancer sees on the first visit, and the button that starts them again.
 - [Open a video](./open-a-video.md): the first screen, picking a video, and a file that can't be opened.
 - [Sample dance](./sample-dance.md): trying the app without a video.
 - [Save guide](./save-guide.md): how to save a dance from TikTok or Instagram first.

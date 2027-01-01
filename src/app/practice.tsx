@@ -12,13 +12,15 @@ import {
   type ListedDance,
   type Settings,
 } from "@/lib/dance-store";
+import { markGuideSeen, wasGuideSeen } from "@/lib/guide-seen";
 import { pictureOf } from "@/lib/picture-maker";
 import { fetchSampleDance } from "@/lib/sample-dance";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import type { DanceTile } from "./dance-list";
+import { GuideCard, guidePart } from "./guide";
 import { Player } from "./player";
 import { SaveGuide } from "./save-guide";
-import { DancesScreen, FirstScreen } from "./start-screens";
+import { DancesScreen, FirstScreen, WelcomeScreen } from "./start-screens";
 
 // How long the message stays on an open video, in milliseconds.
 const MESSAGE_STAYS = 6000;
@@ -61,14 +63,21 @@ export function Practice() {
   const [reason, setReason] = useState<string | null>(null);
   // The sample dance on its way, if it was asked for.
   const sampleRequest = useRef<AbortController>(null);
-  const [sampleOpening, setSampleOpening] = useState(false);
+  const [sampleOpening, setSampleOpening] = useState<"guide" | "sample" | null>(null);
+  // The guide through the practice screen: its first screen, or the step that shows on the sample dance.
+  const [guide, setGuide] = useState<"welcome" | number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [saveGuideOpen, setSaveGuideOpen] = useState(false);
   useWakeLock(playing);
 
   const refresh = async () => setDances(await listDances());
   useEffect(() => {
     listDances()
+      .then((saved) => {
+        // Someone with saved dances knows the app already.
+        if (!saved.length && !wasGuideSeen()) setGuide("welcome");
+        return saved;
+      })
       .catch((error) => {
         // A video can still be opened.
         console.warn("The saved dances can't be read", error);
@@ -93,7 +102,7 @@ export function Practice() {
   const forgetSample = () => {
     sampleRequest.current?.abort();
     sampleRequest.current = null;
-    setSampleOpening(false);
+    setSampleOpening(null);
   };
 
   const open = (dance: Omit<OpenedDance, "videoUrl">) => {
@@ -101,7 +110,8 @@ export function Practice() {
     openedId.current = dance.id;
     setProblem(null);
     setPlaying(false);
-    setGuideOpen(false);
+    setSaveGuideOpen(false);
+    setGuide(null);
     setOpened({ ...dance, videoUrl: URL.createObjectURL(dance.video) });
   };
 
@@ -109,23 +119,27 @@ export function Practice() {
     openedId.current = null;
     setProblem(because);
     setPlaying(false);
+    setGuide(null);
     setOpened(null);
   };
 
-  const openSample = async () => {
+  const openSample = async (purpose: "guide" | "sample") => {
     if (sampleRequest.current) return;
     const request = new AbortController();
     sampleRequest.current = request;
     setProblem(null);
-    setSampleOpening(true);
+    setSampleOpening(purpose);
     const timer = setTimeout(() => request.abort(), SAMPLE_GIVES_UP_AFTER);
     const video = await fetchSampleDance(request.signal);
     clearTimeout(timer);
     // The dancer chose something else in the meantime.
     if (sampleRequest.current !== request) return;
     forgetSample();
-    if (video) open({ id: crypto.randomUUID(), video, settings: NEW_DANCE_SETTINGS, isSample: true });
-    else setProblem("no-sample");
+    if (!video) return showDances("no-sample");
+    open({ id: crypto.randomUUID(), video, settings: NEW_DANCE_SETTINGS, isSample: true });
+    if (purpose === "sample") return;
+    markGuideSeen();
+    setGuide(0);
   };
 
   const openFromList = async (id: string) => {
@@ -199,11 +213,22 @@ export function Practice() {
   const isSaved = !!dances?.some((dance) => dance.id === opened?.id);
   // For a moment, a dance that was just saved is in both.
   const tiles: DanceTile[] = [...unsaved, ...(dances ?? []).filter(({ id }) => !unsaved.some((dance) => dance.id === id))];
-  const showGuide = () => {
+  const showSaveGuide = () => {
     forgetSample();
-    setGuideOpen(true);
+    setSaveGuideOpen(true);
   };
-  const actions = { onPick: pick, onGuide: showGuide };
+  const skipGuide = () => {
+    forgetSample();
+    markGuideSeen();
+    setGuide(null);
+  };
+  const actions = {
+    message,
+    opening: sampleOpening,
+    onPick: pick,
+    onSaveGuide: showSaveGuide,
+    onGuide: () => void openSample("guide"),
+  };
 
   return (
     <main className="relative isolate flex h-dvh flex-col">
@@ -229,6 +254,11 @@ export function Practice() {
           settings={opened.settings}
           playing={playing}
           message={message}
+          guide={
+            typeof guide === "number"
+              ? { part: guidePart(guide), card: <GuideCard step={guide} onStep={setGuide} onEnd={() => showDances()} /> }
+              : undefined
+          }
           onOpened={(duration) => !isSaved && !opened.isSample && void saveNew(opened, duration)}
           onSettingsChange={async (settings) => {
             if (opened.isSample) return;
@@ -242,14 +272,14 @@ export function Practice() {
           }}
           onShowDances={() => showDances()}
         />
-      ) : guideOpen ? (
-        <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
+      ) : saveGuideOpen ? (
+        <SaveGuide onBack={() => setSaveGuideOpen(false)} onPick={pick} />
       ) : dances && tiles.length ? (
-        <DancesScreen dances={tiles} onOpen={(id) => void openFromList(id)} onChanged={refresh} message={message} {...actions} />
+        <DancesScreen dances={tiles} onOpen={(id) => void openFromList(id)} onChanged={refresh} {...actions} />
+      ) : guide === "welcome" ? (
+        <WelcomeScreen opening={sampleOpening !== null} onStart={() => void openSample("guide")} onSkip={skipGuide} />
       ) : (
-        dances && (
-          <FirstScreen message={message} sampleOpening={sampleOpening} onSample={() => void openSample()} {...actions} />
-        )
+        dances && <FirstScreen onSample={() => void openSample("sample")} {...actions} />
       )}
     </main>
   );

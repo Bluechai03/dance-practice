@@ -87,3 +87,10 @@ export const MoreIcon = () => (
     <path className="fill-current stroke-none" d="M3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4z" />
   </Icon>
 );
+
+// A question mark.
+export const GuideIcon = () => (
+  <Icon>
+    <path d="M3 3h18v18H3zM9 9.5V7h6v4.5h-3v2.5M12 16v2.2" />
+  </Icon>
+);

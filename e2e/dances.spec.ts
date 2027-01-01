@@ -130,6 +130,7 @@ test("deleting a dance asks first, and frees the space its video used", async ({
   // The usual test browser keeps videos in memory, and doesn't count them as space used.
   const browser = await playwright.chromium.launchPersistentContext(testInfo.outputPath("browser"), { baseURL });
   const page = await browser.newPage();
+  await page.addInitScript(() => localStorage.setItem("guide-seen", "yes"));
   const used = () => page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
   await page.goto("/");
   // Random bytes after the end of the video are ignored when it plays, and make it big enough to see it go.

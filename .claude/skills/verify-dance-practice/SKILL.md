@@ -42,6 +42,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | Command | What it does |
 | --- | --- |
 | `open` | Loads the app from the start as a new dancer, and deletes the dances this run saved |
+| `first-visit` | Like `open`, but as on the very first visit, so the guide shows. `open` counts as having seen it |
 | `reopen` | Loads the app again with its saved dances, as after closing it |
 | `dances` | Prints the names in the list of dances, in order, and whether each has its picture |
 | `write "<text>"` | Replaces the text in the text field that is open |

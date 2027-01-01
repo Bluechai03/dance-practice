@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ComponentProps, RefObject } from "react";
 import { SlidersIcon } from "./icons";
 import { Tool } from "./tool";
 
@@ -12,7 +12,7 @@ const QUICK = [1, 0.75, 0.5];
 const step = (speed: number, by: 1 | -1) =>
   Math.min(FULL, Math.max(SLOWEST, (Math.round(speed * STEPS_PER_UNIT) + by) / STEPS_PER_UNIT));
 
-type QuickSpeedsProps = {
+type QuickSpeedsProps = Omit<ComponentProps<"div">, "onChange"> & {
   speed: number;
   onChange: (speed: number) => void;
   exactOpen: boolean;
@@ -22,10 +22,10 @@ type QuickSpeedsProps = {
 
 // The usual speeds, and a button for any other one. That button shows the speed when it isn't a usual one, so
 // the current speed can always be read.
-export function QuickSpeeds({ speed, onChange, exactOpen, exactButton, onExact }: QuickSpeedsProps) {
+export function QuickSpeeds({ speed, onChange, exactOpen, exactButton, onExact, ...group }: QuickSpeedsProps) {
   const usual = QUICK.includes(speed);
   return (
-    <div role="group" aria-label="Speed" className="tool-group flex-4 block-tools:flex-none">
+    <div role="group" aria-label="Speed" className="tool-group flex-4 block-tools:flex-none" {...group}>
       {QUICK.map((quick) => (
         <button
           key={quick}
