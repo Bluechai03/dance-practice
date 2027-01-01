@@ -1,5 +1,7 @@
 // Twice the height the filmstrip is shown at, so the pictures stay sharp on a phone screen.
-const PICTURE_HEIGHT = 176;
+const FILMSTRIP_HEIGHT = 176;
+// For the list of dances. Sharp at the size a phone shows it.
+const LIST_HEIGHT = 640;
 const GIVE_UP_AFTER = 4000;
 // How long to wait for the new picture when the browser doesn't announce it, in milliseconds.
 const PICTURE_WAIT = 150;
@@ -51,7 +53,7 @@ const once = (element: HTMLElement, event: string) =>
 
 // Takes still pictures from a video on the phone, one at a time. It uses its own copy of the video
 // element, so the one being watched is never disturbed.
-export function openPictureMaker(videoUrl: string): PictureMaker {
+export function openPictureMaker(videoUrl: string, height = FILMSTRIP_HEIGHT): PictureMaker {
   const video = document.createElement("video");
   const canvas = document.createElement("canvas");
   const made = new Map<number, Promise<string | null>>();
@@ -78,8 +80,8 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
     await arrived;
     await drawable;
     if (closed || !video.videoWidth) return null;
-    canvas.height = PICTURE_HEIGHT;
-    canvas.width = Math.round((PICTURE_HEIGHT * video.videoWidth) / video.videoHeight);
+    canvas.height = height;
+    canvas.width = Math.round((height * video.videoWidth) / video.videoHeight);
     canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.7);
   };
@@ -101,4 +103,15 @@ export function openPictureMaker(videoUrl: string): PictureMaker {
       video.load();
     },
   };
+}
+
+/** One picture that stands for a whole video. It has its own address for the video, so it can finish after the dancer has left. */
+export async function pictureOf(video: Blob, duration: number): Promise<string | null> {
+  const url = URL.createObjectURL(video);
+  const maker = openPictureMaker(url, LIST_HEIGHT);
+  // The beginning is often black, or shows nobody yet.
+  const picture = await maker.at(duration / 2 || 1);
+  maker.close();
+  URL.revokeObjectURL(url);
+  return picture;
 }

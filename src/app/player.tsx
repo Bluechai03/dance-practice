@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Settings } from "@/lib/dance-store";
 import { eightCountAt, oneIsAt, snapLoop, stops, type Count } from "@/lib/eight-counts";
 import { placeOn, type Look } from "@/lib/look";
 import { newLoop, nudgeHandle, type Handle, type Loop } from "@/lib/loop";
@@ -8,12 +9,13 @@ import { createPlayback, type Playback } from "@/lib/playback";
 import { CountNumber, CountPanel } from "./count-panel";
 import { Filmstrip } from "./filmstrip";
 import { Glow } from "./glow";
-import { ChangeVideoIcon, EightCountIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon, SaveIcon } from "./icons";
+import { DancesIcon, EightCountIcon, FullViewIcon, LoopIcon, MirrorIcon, OriginalIcon, PauseIcon, PlayIcon, SaveIcon } from "./icons";
 import { LoopEnds } from "./loop-ends";
 import { SavePanel } from "./save-panel";
 import { ExactSpeed, QuickSpeeds } from "./speed";
 import { Tool } from "./tool";
 import { useMusic } from "./use-music";
+import { useSaveChanges } from "./use-save-changes";
 
 // A dance from TikTok or Instagram is much taller than wide, so the controls go beside it. From about square,
 // a video is bigger with the controls under it.
@@ -22,26 +24,46 @@ const WIDE = 0.85;
 type PlayerProps = {
   videoUrl: string;
   playing: boolean;
-  // Another video was picked and can't be opened, so this one stays.
-  pickFailed: boolean;
+  // How the dancer left this dance. Read only once.
+  settings: Settings;
+  // Something the dancer has to know now.
+  message: ReactNode;
+  // The video can be shown. Its length is in seconds, or 0 when it doesn't say.
+  onOpened: (duration: number) => void;
+  onSettingsChange: (settings: Settings) => Promise<void>;
   onPlayingChange: (playing: boolean) => void;
   onFail: () => void;
-  onPickAnother: () => void;
+  onShowDances: () => void;
 };
 
 // Shows one video in full, inside the page, and plays it: play and pause, a filmstrip to
 // find a moment, a loop to repeat a move, 8-counts, mirror, and speed. Only a short message ever covers the video, and
 // the number to dance on once 8-counts are set. Where the controls go is decided by the `practice` grid in globals.css.
-export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail, onPickAnother }: PlayerProps) {
+export function Player({
+  videoUrl,
+  settings,
+  playing,
+  message,
+  onOpened,
+  onSettingsChange,
+  onPlayingChange,
+  onFail,
+  onShowDances,
+}: PlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   // What the dancer has set. It's kept while the original shows, so switching back brings it all back.
-  const [chosenMirrored, setChosenMirrored] = useState(false);
-  const [chosenSpeed, setChosenSpeed] = useState(1);
+  const [chosenMirrored, setChosenMirrored] = useState(settings.mirrored);
+  const [chosenSpeed, setChosenSpeed] = useState(settings.speed);
   // Kept while the loop is off, so turning it on brings it back. Null until the first one.
-  const [chosenLoop, setChosenLoop] = useState<Loop | null>(null);
-  const [looping, setLooping] = useState(false);
+  const [chosenLoop, setChosenLoop] = useState<Loop | null>(settings.loop);
+  const [looping, setLooping] = useState(settings.looping);
   const [count, setCount] = useState<Count | null>(null);
   const [original, setOriginal] = useState(false);
+  const chosen = useMemo(
+    () => ({ mirrored: chosenMirrored, speed: chosenSpeed, loop: chosenLoop, looping }),
+    [chosenMirrored, chosenSpeed, chosenLoop, looping],
+  );
+  useSaveChanges(chosen, onSettingsChange);
   const changed = chosenMirrored || chosenSpeed !== 1 || looping;
 
   // What the video does now.
@@ -201,11 +223,14 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
         onEnded={() => playback.current?.ended(performance.now())}
         onLoadedMetadata={(event) => {
           // Some browsers play only the sound of a video they can't show.
-          if (event.currentTarget.videoWidth === 0) onFail();
-          else playback.current?.opened();
+          if (event.currentTarget.videoWidth === 0) return onFail();
+          playback.current?.opened();
           setShape(event.currentTarget.videoWidth / event.currentTarget.videoHeight || null);
           // A few files don't say how long they are. They still play, without a filmstrip.
-          setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
+          const length = Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0;
+          setDuration(length);
+          // A frozen video is opened again, which isn't news.
+          if (duration === null) onOpened(length);
         }}
         onError={onFail}
       />
@@ -230,17 +255,17 @@ export function Player({ videoUrl, playing, pickFailed, onPlayingChange, onFail,
           onClick={toggleControls}
         />
       </div>
-      {pickFailed && (
+      {message && (
         <p
           role="alert"
           className="pointer-events-none z-1 m-3 self-end justify-self-center rounded-tile bg-page/90 px-4 py-3 text-center font-semibold [grid-area:video]"
         >
-          That video can’t be opened. <span className="inline-block">Try another one.</span>
+          {message}
         </p>
       )}
       <div className="tools">
         <div className="tool-group flex-5 block-tools:flex-none">
-          <Tool icon={<ChangeVideoIcon />} label="Change" aria-label="Change video" title="Change video" onClick={onPickAnother} />
+          <Tool icon={<DancesIcon />} label="Dances" title="Go to your dances" onClick={onShowDances} />
           <Tool
             icon={<MirrorIcon />}
             label="Mirror"

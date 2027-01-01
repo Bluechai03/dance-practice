@@ -135,7 +135,8 @@ export function createPlayback(video: PlayableVideo) {
     opened: () => {
       const again = reopening;
       reopening = null;
-      video.currentTime = again?.at ?? FIRST_PICTURE;
+      // A dance that was left with a loop starts there.
+      video.currentTime = again?.at ?? Math.max(FIRST_PICTURE, loop?.start ?? 0);
       if (again?.play) start();
     },
 

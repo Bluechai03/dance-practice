@@ -7,7 +7,7 @@ The maintained list of what a dancer can do in the app and how to prove each one
 - `C=.claude/skills/verify-dance-practice/scripts/control.mjs`, run from the repo root.
 - `$C launch` printed `Ready`, and `$C doctor` has no `FAIL` line.
 - The run was started by you. Never drive someone else's.
-- `$C open` before each recipe. It returns to the first screen with no video. The app stores nothing, so there is no data to seed or restore.
+- `$C open` before each recipe. It deletes the dances this run saved and returns to the first screen. To see what was saved, use `$C reopen` instead.
 
 ## Driving conventions
 
@@ -31,7 +31,7 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 - [Save guide](./save-guide.md): how to save a dance from TikTok or Instagram first.
 - [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
 - [Leave and come back](./leave-and-come-back.md): switching to another app and returning, and a video that froze meanwhile.
-- [Change video](./change-video.md): swapping to another video, also while one plays.
+- [List of dances](./dances.md): every dance is kept with its settings, and can be renamed or deleted.
 - [Screen stays on](./screen-stays-on.md): the phone is kept awake only while the video plays.
 - [Controls beside the video](./controls.md): where the controls are, hiding them, and seeing the original.
 - [Mirror and speed](./mirror-and-speed.md): flipping the picture, and slowing down with the pitch kept.

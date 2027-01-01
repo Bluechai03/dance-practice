@@ -1,6 +1,6 @@
 # Dance practice
 
-Learn a dance from a video you've saved. It's an early version with a working name: for now it opens a video, plays it, mirrors it, slows it down, repeats one move, splits the dance into 8-counts and saves a video of it as you set it. Videos are read on your device and never uploaded. Without one at hand, there is a sample dance to try.
+Learn a dance from a video you've saved. It's an early version with a working name: for now it opens a video, plays it, mirrors it, slows it down, repeats one move, splits the dance into 8-counts and saves a video of it as you set it. It keeps your dances, each as you left it. Videos stay on your device and are never uploaded. Without one at hand, there is a sample dance to try.
 
 What the first version will do is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1), and the work is split into [issues](https://github.com/Bluechai03/dance-practice/issues).
 

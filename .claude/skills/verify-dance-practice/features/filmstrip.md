@@ -30,7 +30,7 @@ Preconditions:
 - **Play.** Run `$C click "Play"`, `$C wait-video playing` and `$C filmstrip` twice. The place moves on.
 - **Live picture.** After a tap, and again while it plays, run `$C shot filmstrip/live`. The picture under the marker shows the same as the video, also after `Zoom out` and `Mirror`.
 - **Zoom.** Run `$C click "Zoom out"` until `scrollable` is `false`, then `$C shot filmstrip/whole`: red, green and blue all show. `Zoom in` makes `width` grow.
-- **Short video.** Pick `e2e/samples/vertical.webm` with `Change video`. `scrollable` is `false`.
+- **Short video.** Run `$C click "Dances"` and pick `e2e/samples/vertical.webm` with `Choose a video`. `scrollable` is `false`.
 
 ## Gotchas
 

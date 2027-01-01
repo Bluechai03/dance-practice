@@ -48,12 +48,6 @@ export const SlidersIcon = () => (
   </Icon>
 );
 
-export const ChangeVideoIcon = () => (
-  <Icon>
-    <path d="M12 20H4V4h16v8M18 15v7M14.5 18.5h7" />
-  </Icon>
-);
-
 // An arrow into a tray.
 export const SaveIcon = () => (
   <Icon>
@@ -79,5 +73,17 @@ export const OriginalIcon = () => (
   <Icon>
     <path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z" />
     <circle className="fill-current stroke-none" cx="12" cy="12" r="3.5" />
+  </Icon>
+);
+
+export const DancesIcon = () => (
+  <Icon>
+    <path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z" />
+  </Icon>
+);
+
+export const MoreIcon = () => (
+  <Icon>
+    <path className="fill-current stroke-none" d="M3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4z" />
   </Icon>
 );

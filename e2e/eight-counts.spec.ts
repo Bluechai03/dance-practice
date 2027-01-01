@@ -31,10 +31,14 @@ const open = async (page: Page, name: string) => {
   await expect(page.getByTestId("filmstrip").locator("img").first()).toBeVisible();
 };
 
-const goTo = async (page: Page, seconds: number) => {
-  await page.locator("video").evaluate((video: HTMLVideoElement, seconds) => {
+const jump = (page: Page, seconds: number) =>
+  page.locator("video").evaluate((video: HTMLVideoElement, seconds) => {
     video.currentTime = seconds;
   }, seconds);
+
+// Only for a video that stands still: a playing one has moved on by the time it's checked.
+const goTo = async (page: Page, seconds: number) => {
+  await jump(page, seconds);
   await expect.poll(() => placeInVideo(page)).toBeCloseTo(seconds, 2);
 };
 
@@ -319,7 +323,7 @@ test("hiding the controls while tapping brings the loop back", async ({ page }) 
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
   await button(page, "Hide controls").click();
   await expect(number(page)).toHaveCount(0);
-  await goTo(page, 3.8);
+  await jump(page, 3.8);
   await expect.poll(() => placeInVideo(page)).toBeLessThan(2);
 });
 

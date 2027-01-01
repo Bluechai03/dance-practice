@@ -7,11 +7,11 @@ Someone without a saved video tries the app with a short drawn dance that comes 
 - `sample-open` opens the dance, paused at the start, with the filmstrip.
 - `sample-practise` mirrors, slows and loops it like any other video.
 - `sample-failure` says that it can't be opened, and leaves every button working.
-- `sample-change` swaps it for the dancer's own video.
+- `sample-not-kept` leaves it out of the list of dances, and opens it fresh each time.
 
 ## How to get to it (user POV)
 
-- Choose `Try a sample dance` on the first screen. It shows only there.
+- Choose `Try a sample dance` on the first screen. It shows only there, so not once a dance is in the list.
 
 ## Driving it with control.mjs
 
@@ -21,7 +21,7 @@ Preconditions:
 
 - **Open.** Run `$C click "Try a sample dance"` and `$C wait-video start`. The size is `540x960` and the length is 19.2. Run `$C shot sample-dance/open`.
 - **Practise.** Run `$C click "Mirror"`, `$C click "0.5×"`, `$C click "Loop"`, `$C click "Play"`, `$C wait-video playing` and `$C shot sample-dance/practise`. The dancer's white sleeve moves to the other side.
-- **Change.** Run `$C pick "Change video" e2e/samples/vertical.webm` and `$C wait-video start`. The size is `180x320`.
+- **Not kept.** Run `$C click "Dances"`. The first screen is back, not a list. Open the sample again: mirror, speed and loop are as new.
 - **Failure.** Run `$C open`, `$C offline`, `$C click "Try a sample dance"`, `$C see "The sample can’t be opened. Try again, or choose a video."` and `$C shot sample-dance/failure`. Run `$C online`, `$C click "Try a sample dance"` and `$C wait-video start`. The dance opens.
 - **Private.** Run `$C network`. `outgoing` is empty.
 

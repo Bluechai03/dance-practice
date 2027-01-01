@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isPlaying, pickVideo, placeInVideo, sample } from "./dancer";
+import { isPlaying, pickVideo, placeInVideo, sample, showDances } from "./dancer";
 
 const FILE = "**/sample-dance.mp4";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -70,6 +70,7 @@ test("while the sample is on its way the screen says so, and nothing moves", asy
   await page.goto("/");
   const places = () =>
     page.getByRole("button").evaluateAll((buttons) => buttons.map((element) => element.getBoundingClientRect().y));
+  await expect(button(page, "Try a sample dance")).toBeVisible();
   const before = await places();
 
   await tryIt(page);
@@ -93,13 +94,12 @@ test("a sample that can't be loaded says so, and both ways in still work", async
   await tryIt(page);
   await expect(message).toBeVisible();
 
-  await pickVideo(page, sample("vertical.webm"));
-  await expect(button(page, "Play")).toBeVisible();
-
   await page.unroute(FILE);
-  await page.reload();
   await tryIt(page);
   await expect(button(page, "Play")).toBeVisible();
+
+  await pickVideo(page, sample("vertical.webm"));
+  await expect.poll(() => videoWidth(page)).toBe(180);
 });
 
 test("a video picked while the sample is on its way is the one that opens", async ({ page }) => {
@@ -120,14 +120,24 @@ test("a video picked while the sample is on its way is the one that opens", asyn
   expect(await videoWidth(page)).toBe(180);
 });
 
-test("Change swaps the sample for the dancer's own video", async ({ page }) => {
+test("the sample isn't kept, and the dancer's own video after it is", async ({ page }) => {
   await page.goto("/");
   await tryIt(page);
   await expect.poll(() => videoWidth(page)).toBe(540);
+  await button(page, "Mirror").click();
+
+  // There is no list yet, so this leads back to the first screen, and the sample opens fresh.
+  await showDances(page);
+  await tryIt(page);
+  await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "false");
 
   await pickVideo(page, sample("vertical.webm"));
-
   await expect.poll(() => videoWidth(page)).toBe(180);
+  await showDances(page);
+  await expect(page.getByRole("heading", { name: "Your dances" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText(["Dance 1"]);
+  await page.reload();
+  await expect(page.getByRole("listitem")).toHaveText(["Dance 1"]);
 });
 
 for (const [screen, width, height] of [
