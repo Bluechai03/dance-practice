@@ -1,8 +1,10 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Count } from "./count";
 import { DanceList, type DanceTile } from "./dance-list";
 import { GUIDE_LENGTH } from "./guide";
 import { GuideIcon } from "./icons";
+import logo from "./logo.svg";
 
 type StartProps = {
   // Something the dancer has to know now.
@@ -21,7 +23,8 @@ function NewDancerScreen({ line, message, children }: { line: ReactNode; message
   return (
     <div className="start-screen">
       <div className="beside:w-min">
-        <h1 className="shout text-[min(38vw,18dvh)] beside:text-[min(32dvh,16.5vw)]">
+        <Image src={logo} alt="Andagain" priority className="mb-4 h-auto w-50 short:mb-3" />
+        <h1 className="shout text-[min(38vw,18dvh-1rem)] beside:text-[min(32dvh-2rem,16.5vw)]">
           Run it <br />
           back
         </h1>

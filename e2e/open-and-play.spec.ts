@@ -3,6 +3,8 @@ import { isPlaying, pickVideo, placeInVideo, sample } from "./dancer";
 
 test("a new dancer is told what to do, picks a video and plays it", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle("Andagain");
+  await expect(page.getByRole("img", { name: "Andagain" })).toBeVisible();
   await expect(page.getByText("Use a video you’ve saved. It’s never uploaded.")).toBeVisible();
 
   await pickVideo(page, sample("vertical.webm"));
