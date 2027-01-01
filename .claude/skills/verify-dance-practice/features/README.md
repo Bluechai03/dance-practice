@@ -27,6 +27,7 @@ Each file has a title, one paragraph on what the dancer gets, and four sections 
 ## Features
 
 - [Open a video](./open-a-video.md): the first screen, picking a video, and a file that can't be opened.
+- [Sample dance](./sample-dance.md): trying the app without a video.
 - [Save guide](./save-guide.md): how to save a dance from TikTok or Instagram first.
 - [Play and pause](./play-and-pause.md): the button, tapping the picture, and playing again after the end.
 - [Leave and come back](./leave-and-come-back.md): switching to another app and returning, and a video that froze meanwhile.

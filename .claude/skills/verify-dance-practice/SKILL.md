@@ -5,7 +5,7 @@ description: Drive the Dance practice web app in a phone-sized browser and save 
 
 # Verify Dance practice
 
-Dance practice is a single-page Next.js web app for phones, at `/`. A dancer opens a video saved on the phone and practises with it. Dances are saved in the browser. There is no sign-in, server data or environment variable to set up. Videos are read in the browser and never uploaded.
+Dance practice is a single-page Next.js web app for phones, at `/`. A dancer opens a saved video, or the sample dance that comes with the app, and practises with it. Dances are saved in the browser, but not the sample. There is no sign-in, server data or environment variable to set up. Videos are read in the browser and never uploaded.
 
 One script does everything. Run it from the repo root:
 
@@ -61,6 +61,7 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 | `see "<text>"`, `gone "<text>"` | Waits until the exact text is shown, or is no longer shown |
 | `wait-video playing\|paused\|ended\|start` | Waits for that state and prints it. `playing` means the time has moved past 0.3 seconds, and `start` means paused at the beginning with a picture loaded |
 | `video` | Prints the state now, or `null` when no video is open |
+| `offline`, `online` | Cuts the connection and brings it back |
 | `screen-size <width> <height>` | Changes the size of the screen, such as `1440 800` for a laptop |
 | `save-video` | In the open `Save` panel, saves the finished video with the evidence and prints its place and size |
 | `smoothness` | Watches the playing video for 2 seconds. A smooth app draws close to 60 screen frames a second and drops next to none. This browser draws without a graphics card, so a slow effect shows up here first, but the numbers aren't those of a real phone or laptop |

@@ -41,6 +41,7 @@ const usage = `control.mjs <command>
   count                      print what the 8-count panel says, the number over the video, and the filmstrip's lines
   leave                      put the browser in the background
   come-back [frozen]         return to it, with a video that no longer moves if "frozen"
+  offline, online            cut the connection, or bring it back
   screen-size <w> <h>        change the size of the screen, such as 1440 800 for a laptop
   see <text>                 wait until the text is on the screen
   gone <text>                wait until the text is not on the screen
@@ -331,6 +332,8 @@ async function keepRunning(run) {
       await (await chooser).setFiles(full);
     },
     click: async (name) => void (await button(name).click()),
+    offline: async () => void (await context.setOffline(true)),
+    online: async () => void (await context.setOffline(false)),
     "save-video": async () => {
       const download = page.waitForEvent("download");
       await page.getByRole("button", { name: /^Save video/ }).click();
