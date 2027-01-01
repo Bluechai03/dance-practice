@@ -41,11 +41,13 @@ export const guidePart = (step: number): GuidePart => STEPS[step].part;
 type GuideCardProps = {
   step: number;
   onStep: (step: number) => void;
-  onEnd: () => void;
+  onSkip: () => void;
+  // The sample dance stays open, with everything the dancer set on it.
+  onFinish: () => void;
 };
 
 // What to try now. It lies on the sample video, so every control stays in reach.
-export function GuideCard({ step, onStep, onEnd }: GuideCardProps) {
+export function GuideCard({ step, onStep, onSkip, onFinish }: GuideCardProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { title } = STEPS[step];
   const last = step === STEPS.length - 1;
@@ -60,7 +62,7 @@ export function GuideCard({ step, onStep, onEnd }: GuideCardProps) {
           Step {step + 1} of {STEPS.length}
         </p>
         {!last && (
-          <CardButton onClick={onEnd} className="-my-2 -mr-2 px-2 text-sm underline decoration-2 underline-offset-4">
+          <CardButton onClick={onSkip} className="-my-2 -mr-2 px-2 text-sm underline decoration-2 underline-offset-4">
             Skip
           </CardButton>
         )}
@@ -83,7 +85,7 @@ export function GuideCard({ step, onStep, onEnd }: GuideCardProps) {
           </CardButton>
         )}
         <CardButton
-          onClick={() => (last ? onEnd() : onStep(step + 1))}
+          onClick={() => (last ? onFinish() : onStep(step + 1))}
           className="flex-2 rounded-tile bg-on text-on-ink"
         >
           {last ? "Finish" : "Next"}

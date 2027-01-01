@@ -19,6 +19,9 @@ type Part = Handle | "whole";
 // The moment that a part is at: its own end, or the start for the whole loop.
 const momentOf = (loop: Loop, part: Part) => (part === "end" ? loop.end : loop.start);
 
+// Whole milliseconds, without the long decimals that adding tenths leaves behind.
+const tidy = (seconds: number) => Math.round(seconds * 1000) / 1000;
+
 type LoopBoxProps = {
   video: RefObject<HTMLVideoElement | null>;
   scroller: RefObject<HTMLDivElement | null>;
@@ -108,9 +111,9 @@ export function LoopBox({ video, scroller, loop, duration, stops, xOf, momentAt,
     role: "slider",
     tabIndex: 0,
     "aria-label": label,
-    "aria-valuemin": momentOf(moveFreely(loop, part, 0), part),
-    "aria-valuemax": momentOf(moveFreely(loop, part, duration), part),
-    "aria-valuenow": momentOf(loop, part),
+    "aria-valuemin": tidy(momentOf(moveFreely(loop, part, 0), part)),
+    "aria-valuemax": tidy(momentOf(moveFreely(loop, part, duration), part)),
+    "aria-valuenow": tidy(momentOf(loop, part)),
     "aria-valuetext":
       part === "whole" ? `${exactClock(loop.start)} to ${exactClock(loop.end)}` : exactClock(momentOf(loop, part)),
     ...handlers(part),

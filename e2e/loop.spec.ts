@@ -262,6 +262,7 @@ test("the loop can be set from a keyboard", async ({ page }) => {
   await handle(page, "Loop end").focus();
   await page.keyboard.press("ArrowRight");
   await expect(handle(page, "Loop end")).toHaveAttribute("aria-valuetext", "0:04.1");
+  await expect(handle(page, "Loop end")).toHaveAttribute("aria-valuenow", "4.1");
   await page.keyboard.press("Home");
   await expect(handle(page, "Loop end")).toHaveAttribute("aria-valuetext", "0:01.0");
 
