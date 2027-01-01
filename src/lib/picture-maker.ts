@@ -1,5 +1,7 @@
 // Twice the height the filmstrip is shown at, so the pictures stay sharp on a phone screen.
 const FILMSTRIP_HEIGHT = 176;
+// For the list of dances. Sharp at the size a phone shows it.
+const LIST_HEIGHT = 640;
 const GIVE_UP_AFTER = 4000;
 // How long to wait for the new picture when the browser doesn't announce it, in milliseconds.
 const PICTURE_WAIT = 150;
@@ -101,4 +103,15 @@ export function openPictureMaker(videoUrl: string, height = FILMSTRIP_HEIGHT): P
       video.load();
     },
   };
+}
+
+/** One picture that stands for a whole video. It has its own address for the video, so it can finish after the dancer has left. */
+export async function pictureOf(video: Blob, duration: number): Promise<string | null> {
+  const url = URL.createObjectURL(video);
+  const maker = openPictureMaker(url, LIST_HEIGHT);
+  // The beginning is often black, or shows nobody yet.
+  const picture = await maker.at(duration / 2 || 1);
+  maker.close();
+  URL.revokeObjectURL(url);
+  return picture;
 }

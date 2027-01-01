@@ -9,6 +9,7 @@ Every video a dancer opens is kept as a dance, with its loop, speed and mirror s
 - `dances-reopen` brings back the loop, speed and mirror setting, and starts at the loop.
 - `dances-rename` changes a name.
 - `dances-delete` asks first, then deletes the dance and its video.
+- `dances-unsaved` keeps a dance in the list from the moment it opens, with `Saving…` or `Not saved` under its name. Opening one that wasn't saved tries again.
 - `dances-no-room` says so when a video doesn't fit, and lets the dancer practise with it anyway.
 
 ## How to get to it (user POV)
@@ -33,5 +34,5 @@ Preconditions:
 ## Gotchas
 
 - The picture comes a moment after the dance is saved. Run `$C dances` again if it isn't there yet.
-- `dances-no-room` can't be driven by the script. Report it as unchecked.
+- `dances-unsaved` and `dances-no-room` can't be driven by the script. Report it as unchecked.
 - This browser can't prove how long an iPhone keeps the videos, or how much room it gives.

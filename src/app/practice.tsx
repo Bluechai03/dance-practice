@@ -12,16 +12,15 @@ import {
   type ListedDance,
   type Settings,
 } from "@/lib/dance-store";
-import { openPictureMaker } from "@/lib/picture-maker";
+import { pictureOf } from "@/lib/picture-maker";
 import { useWakeLock } from "@/lib/use-wake-lock";
+import type { DanceTile } from "./dance-list";
 import { Player } from "./player";
 import { SaveGuide } from "./save-guide";
 import { DancesScreen, FirstScreen } from "./start-screens";
 
 // How long the message stays on an open video, in milliseconds.
 const MESSAGE_STAYS = 6000;
-// The height of a picture in the list, in pixels. Sharp at the size a phone shows it.
-const LIST_PICTURE_HEIGHT = 640;
 
 // What can go wrong, and what to do about it. The second part stays on one line.
 const MESSAGES = {
@@ -29,7 +28,7 @@ const MESSAGES = {
   "no-room": ["There’s no room on this phone to save this dance.", "You can still practise it now."],
   failed: ["This dance can’t be saved here.", "You can still practise it now."],
   // For a dancer who has gone back to the list by then.
-  "not-saved": ["That dance wasn’t saved.", "There may be no room on this phone."],
+  "not-saved": ["That dance wasn’t saved.", "Open it to try again."],
   "cant-read": ["Your saved dances can’t be shown.", "Try opening the app again."],
   "video-gone": ["This dance’s video can’t be opened.", "Choose it again as a new dance."],
 };
@@ -37,6 +36,8 @@ type Problem = keyof typeof MESSAGES;
 
 // A dance on the practice screen. A new one isn't in the list until it has been saved.
 type OpenedDance = { id: string; video: Blob; videoUrl: string; settings: Settings };
+// A dance from this visit that isn't in the phone's storage, or not yet.
+type UnsavedDance = DanceTile & { video: Blob };
 
 // The whole app: the list of dances, and the practice screen for the one that is open. Videos are read straight from
 // the phone, kept there, and never uploaded.
@@ -44,6 +45,9 @@ export function Practice() {
   const picker = useRef<HTMLInputElement>(null);
   // Null until the phone's storage has been read, so a returning dancer never sees the screen for a new one.
   const [dances, setDances] = useState<ListedDance[] | null>(null);
+  const [unsaved, setUnsaved] = useState<UnsavedDance[]>([]);
+  // What was set in this visit, for a dance that is opened or saved after that.
+  const latestSettings = useRef(new Map<string, Settings>());
   const [opened, setOpened] = useState<OpenedDance | null>(null);
   // The one that is open now, for work that finishes later.
   const openedId = useRef<string>(null);
@@ -93,7 +97,9 @@ export function Practice() {
     setOpened(null);
   };
 
-  const openSaved = async (id: string) => {
+  const openFromList = async (id: string) => {
+    const inMemory = unsaved.find((dance) => dance.id === id);
+    if (inMemory) return open({ id, video: inMemory.video, settings: latestSettings.current.get(id) ?? NEW_DANCE_SETTINGS });
     openedId.current = id;
     const saved = await openDance(id).catch((error) => {
       console.warn("The dance can't be opened", error);
@@ -104,43 +110,50 @@ export function Practice() {
     if (!saved) return showDances("video-gone");
     open({ id, video: saved.video, settings: saved.settings });
     const hasPicture = dances?.find((dance) => dance.id === id)?.picture;
-    await finishing(async () => {
+    try {
       await markUsed(id);
       await refresh();
-      if (!hasPicture) await addPicture(id, saved.video, saved.duration);
-    });
-  };
-
-  // Only a video that turned out to open is saved.
-  const saveNew = async ({ id, video }: OpenedDance, duration: number) => {
-    const saved = await addDance(id, video, duration);
-    // A large video takes a while, and the dancer may have left it by now.
-    if (saved.result !== "saved") {
-      setReason(saved.result === "failed" ? saved.reason : null);
-      return setProblem(openedId.current === id ? saved.result : "not-saved");
-    }
-    await finishing(async () => {
+      const picture = hasPicture ? null : await pictureOf(saved.video, saved.duration);
+      if (!picture) return;
+      await savePicture(id, picture);
       await refresh();
-      await addPicture(id, video, duration);
-    });
+    } catch (error) {
+      // The dance itself is open and safe, and this is tried again the next time it opens.
+      console.warn("The list of dances isn't up to date", error);
+    }
   };
 
-  // The dance itself is open and safe, so the dancer isn't bothered when this fails. A missing picture is tried again
-  // the next time the dance opens.
-  const finishing = (work: () => Promise<void>) =>
-    work().catch((error) => console.warn("The list of dances isn't up to date", error));
+  const changeUnsaved = (id: string, changes: Partial<UnsavedDance>) =>
+    setUnsaved((all) => all.map((dance) => (dance.id === id ? { ...dance, ...changes } : dance)));
 
-  // It has its own address for the video, so it can finish after the dancer has left the dance.
-  const addPicture = async (id: string, video: Blob, duration: number) => {
-    const url = URL.createObjectURL(video);
-    const maker = openPictureMaker(url, LIST_PICTURE_HEIGHT);
-    // The beginning is often black, or shows nobody yet.
-    const picture = await maker.at(duration / 2 || 1);
-    maker.close();
-    URL.revokeObjectURL(url);
-    if (!picture) return;
-    await savePicture(id, picture);
-    await refresh();
+  // Only a video that turned out to open is saved. Until that has worked, the list shows it from memory, so it's there
+  // whatever the phone's storage does. Opening one that wasn't saved tries again.
+  const saveNew = async ({ id, video }: OpenedDance, duration: number) => {
+    const before = unsaved.find((dance) => dance.id === id);
+    if (before?.state === "Saving…") return;
+    if (before) changeUnsaved(id, { state: "Saving…" });
+    else setUnsaved((all) => [{ id, name: "New dance", video, picture: null, state: "Saving…" }, ...all]);
+    const making = before?.picture ? Promise.resolve(before.picture) : pictureOf(video, duration);
+    void making.then((picture) => changeUnsaved(id, { picture }));
+
+    const fail = (problem: Problem, reason: string | null) => {
+      changeUnsaved(id, { state: "Not saved" });
+      setReason(reason);
+      setProblem(openedId.current === id ? problem : "not-saved");
+    };
+    const saved = await addDance(id, video, duration);
+    if (saved.result !== "saved") return fail(saved.result, saved.result === "failed" ? saved.reason : null);
+    try {
+      const settings = latestSettings.current.get(id);
+      if (settings) await saveSettings(id, settings);
+      const picture = await making;
+      if (picture) await savePicture(id, picture);
+      await refresh();
+      setUnsaved((all) => all.filter((dance) => dance.id !== id));
+    } catch (error) {
+      console.warn("The saved dance can't be read back", error);
+      fail("failed", error instanceof Error ? error.name : null);
+    }
   };
 
   const pick = () => picker.current?.click();
@@ -148,11 +161,13 @@ export function Practice() {
   const message: ReactNode = problem && (
     <>
       {MESSAGES[problem][0]} <span className="inline-block">{MESSAGES[problem][1]}</span>
-      {problem === "failed" && reason && ` (${reason})`}
+      {(problem === "failed" || problem === "not-saved") && reason && ` (${reason})`}
     </>
   );
 
   const isSaved = !!dances?.some((dance) => dance.id === opened?.id);
+  // For a moment, a dance that was just saved is in both.
+  const tiles: DanceTile[] = [...unsaved, ...(dances ?? []).filter(({ id }) => !unsaved.some((dance) => dance.id === id))];
   const actions = { onPick: pick, onGuide: () => setGuideOpen(true) };
 
   return (
@@ -180,15 +195,21 @@ export function Practice() {
           playing={playing}
           message={message}
           onOpened={(duration) => !isSaved && void saveNew(opened, duration)}
-          onSettingsChange={(settings) => saveSettings(opened.id, settings)}
+          onSettingsChange={(settings) => {
+            latestSettings.current.set(opened.id, settings);
+            return saveSettings(opened.id, settings);
+          }}
           onPlayingChange={setPlaying}
-          onFail={() => showDances(isSaved ? "video-gone" : "cant-open")}
+          onFail={() => {
+            setUnsaved((all) => all.filter((dance) => dance.id !== opened.id));
+            showDances(isSaved ? "video-gone" : "cant-open");
+          }}
           onShowDances={() => showDances()}
         />
       ) : guideOpen ? (
         <SaveGuide onBack={() => setGuideOpen(false)} onPick={pick} />
-      ) : dances?.length ? (
-        <DancesScreen dances={dances} onOpen={(id) => void openSaved(id)} onChanged={refresh} message={message} {...actions} />
+      ) : dances && tiles.length ? (
+        <DancesScreen dances={tiles} onOpen={(id) => void openFromList(id)} onChanged={refresh} message={message} {...actions} />
       ) : (
         dances && <FirstScreen message={message} {...actions} />
       )}

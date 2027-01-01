@@ -164,8 +164,11 @@ test("without room for the video, the dancer is told and can practise with it no
   await button(page, "Mirror").click();
   await button(page, "Play").click();
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+  // It can be opened again for as long as the app is, with its settings.
   await showDances(page);
-  await expect(page.getByRole("heading", { name: "Run it back" })).toBeVisible();
+  await expect.poll(() => names(page)).toEqual(["New dance\nNot saved"]);
+  await page.getByRole("button", { name: /New dance/ }).click();
+  await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a browser without storage still opens a video, and says it can't be saved", async ({ page }) => {
@@ -241,8 +244,12 @@ test("a dancer who left before a dance turned out not to fit is still told", asy
   await showDances(page);
   await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
 
-  await expect(page.getByText("That dance wasn’t saved. There may be no room on this phone.")).toBeVisible();
-  await expect.poll(() => names(page)).toEqual(["Dance 1"]);
+  await expect(page.getByText("That dance wasn’t saved. Open it to try again.")).toBeVisible();
+  await expect.poll(() => names(page)).toEqual(["New dance\nNot saved", "Dance 1"]);
+
+  await page.getByRole("button", { name: /New dance/ }).click();
+  await showDances(page);
+  await expect.poll(() => names(page)).toEqual(["Dance 2", "Dance 1"]);
 });
 
 test("a dance still opens when the phone has no room left for anything", async ({ page }) => {
@@ -261,47 +268,79 @@ test("a dance still opens when the phone has no room left for anything", async (
   await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
 });
 
-// Two ways in which an iPhone is known to refuse a picked file. Everything else can still be stored.
-for (const how of ["at once", "after a moment"]) {
-  test(`a dance is saved when the phone refuses to store the picked file ${how}`, async ({ page }) => {
-    await page.addInitScript((how) => {
-      const { add } = IDBObjectStore.prototype;
-      IDBObjectStore.prototype.add = function (value, key) {
-        if (!(value instanceof Blob)) return add.call(this, value, key);
-        if (how === "at once") throw new DOMException("BlobURLs are not yet supported", "DataCloneError");
-        // Adding the same thing twice fails the way any refused request does.
-        add.call(this, 0, key);
-        return add.call(this, 0, key);
-      };
-    }, how);
-    await page.goto("/");
-    await pickVideo(page, sample("vertical.webm"));
-    await button(page, "Mirror").click();
-    await showDances(page);
-    await expect.poll(() => names(page)).toEqual(["Dance 1"]);
-
-    await page.reload();
-    await openDance(page, "Dance 1");
-
-    await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
-    await button(page, "Play").click();
-    await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
-  });
-}
-
-test("when nothing of a video can be stored, no empty dance is left in the list, and the reason shows", async ({ page }) => {
+test("a dance is saved on a phone that refuses to store files", async ({ page }) => {
   await page.addInitScript(() => {
-    const { add } = IDBObjectStore.prototype;
-    IDBObjectStore.prototype.add = function (value, key) {
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (value instanceof Blob) throw new DOMException("BlobURLs are not yet supported", "DataCloneError");
+      return put.call(this, value, key);
+    };
+  });
+  await page.goto("/");
+  await pickVideo(page, sample("vertical.webm"));
+  await button(page, "Mirror").click();
+  await showDances(page);
+  await expect.poll(() => names(page)).toEqual(["Dance 1"]);
+
+  await page.reload();
+  await openDance(page, "Dance 1");
+
+  await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Play").click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+});
+
+test("a dance is saved when its video can't be read into memory", async ({ page }) => {
+  await page.addInitScript(() => {
+    Blob.prototype.arrayBuffer = () => Promise.reject(new RangeError("too large"));
+  });
+  await page.goto("/");
+  await pickVideo(page, sample("vertical.webm"));
+  await showDances(page);
+  await expect.poll(() => names(page)).toEqual(["Dance 1"]);
+
+  await page.reload();
+  await openDance(page, "Dance 1");
+
+  await button(page, "Play").click();
+  await expect.poll(() => placeInVideo(page)).toBeGreaterThan(0.3);
+});
+
+test("when nothing of a video can be stored, the reason shows and no empty dance stays behind", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = function (value, key) {
       if (this.name === "videos") throw new DOMException("refused", "DataCloneError");
-      return add.call(this, value, key);
+      return put.call(this, value, key);
     };
   });
   await page.goto("/");
   await pickVideo(page, sample("vertical.webm"));
 
   await expect(page.getByText("This dance can’t be saved here. You can still practise it now. (DataCloneError)")).toBeVisible();
-  await showDances(page);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Run it back" })).toBeVisible();
+});
+
+test("while the phone's storage gives no answer, the dance is in the list and opens as it was left", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = function (value, key) {
+      return this.name === "videos" ? ({} as IDBRequest<IDBValidKey>) : put.call(this, value, key);
+    };
+  });
+  await page.goto("/");
+  await pickVideo(page, sample("vertical.webm"));
+  await button(page, "Mirror").click();
+  await showDances(page);
+  await expect.poll(() => names(page)).toEqual(["New dance\nSaving…"]);
+
+  await page.getByRole("button", { name: /New dance/ }).click();
+  await expect(button(page, "Mirror")).toHaveAttribute("aria-pressed", "true");
+  await showDances(page);
+  await page.clock.fastForward(61_000);
+
+  await expect(page.getByText("That dance wasn’t saved. Open it to try again. (TimeoutError)")).toBeVisible();
+  await expect.poll(() => names(page)).toEqual(["New dance\nNot saved"]);
 });
