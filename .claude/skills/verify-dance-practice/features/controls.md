@@ -28,7 +28,7 @@ Preconditions:
 - **Show.** Run `$C click "Show controls"` and `$C shot controls/back`. The settings are still marked.
 - **Original.** Run `$C click "Original"`, `$C video`, `$C loop` and `$C shot controls/original`. `speed` is `1`, `mirrored` is `false` and the loop is `null`. Click it again and all three are back. Do the same after `Hide controls`.
 - **Smooth on a large screen.** Run `$C open`, `$C screen-size 1440 800`, `$C pick "Choose a video" e2e/samples/one-minute.webm`, `$C click "Play"`, `$C wait-video playing` and `$C smoothness`, then `$C click "Hide controls"` and `$C smoothness` again. `screenFramesPerSecond` is close to 60 both times. Go back with `$C screen-size 390 664`.
-- **Wide video.** Run `$C pick "Change video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start`, `$C layout` and `$C shot controls/wide`. The picture is as wide as the screen and `overPicture` is empty, because the floating buttons fit above it.
+- **Wide video.** Run `$C click "Dances"`, `$C pick "Choose a video" e2e/samples/horizontal-no-sound.webm`, `$C wait-video start`, `$C layout` and `$C shot controls/wide`. The picture is as wide as the screen and `overPicture` is empty, because the floating buttons fit above it.
 
 ## Gotchas
 

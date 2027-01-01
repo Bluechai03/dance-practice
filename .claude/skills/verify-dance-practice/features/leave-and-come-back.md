@@ -25,5 +25,5 @@ Preconditions:
 
 ## Gotchas
 
-- A browser that has closed the page completely starts the app again without a video, because videos aren't kept yet.
+- A browser that has closed the page completely starts the app again on the list of dances. The dance opens as it was left, but not at the same moment.
 - What a real iPhone does to a video in the background can't be proven here.

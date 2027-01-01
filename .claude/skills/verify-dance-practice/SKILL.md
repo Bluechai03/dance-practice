@@ -5,7 +5,7 @@ description: Drive the Dance practice web app in a phone-sized browser and save 
 
 # Verify Dance practice
 
-Dance practice is a single-page Next.js web app for phones, at `/`. A dancer opens a video saved on the phone and practises with it. There is no sign-in, server data or environment variable to set up. Videos are read in the browser and never uploaded.
+Dance practice is a single-page Next.js web app for phones, at `/`. A dancer opens a video saved on the phone and practises with it. Dances are saved in the browser. There is no sign-in, server data or environment variable to set up. Videos are read in the browser and never uploaded.
 
 One script does everything. Run it from the repo root:
 
@@ -41,7 +41,10 @@ Read-only. Run it after launch and whenever something looks off. It checks that 
 
 | Command | What it does |
 | --- | --- |
-| `open` | Loads the app from the start, with no video |
+| `open` | Loads the app from the start as a new dancer, and deletes the dances this run saved |
+| `reopen` | Loads the app again with its saved dances, as after closing it |
+| `dances` | Prints the names in the list of dances, in order, and whether each has its picture |
+| `write "<text>"` | Replaces the text in the text field that is open |
 | `pick "<button>" <file>` | Taps a button that opens the file picker and chooses a file. Paths start at the repo root |
 | `click "<button>"` | Taps a button by its exact name |
 | `tap-video` | Taps the picture |

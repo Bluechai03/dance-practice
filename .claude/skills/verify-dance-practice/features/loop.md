@@ -23,7 +23,7 @@ Preconditions:
 - **On.** Run `$C shot loop/off`, `$C click "Loop"`, `$C loop` and `$C shot loop/on`. The loop is `0:00.0 to 0:04.0`, and the video and the tools have not moved. The filmstrip gets lower to make room for the `Start` and `End` buttons.
 - **Drag.** Run `$C drag-loop whole 80`, `$C drag-loop end -30` and `$C loop` after each. The first keeps the length and the second changes only the end.
 - **Repeat.** Run `$C click "Play"`, then `$C video` several times over a few seconds. `seconds` stays inside the loop and `playing` stays `true`.
-- **At the end of the video.** Pick `e2e/samples/vertical.webm` with `Change video`, then run `$C click "Loop"`, `$C click "Play"` and `$C video` over 10 seconds. `playing` stays `true`. Turn the loop off, run `$C wait-video ended`, and `$C click "Play"` starts from the beginning.
+- **At the end of the video.** Run `$C click "Dances"`, pick `e2e/samples/vertical.webm` with `Choose a video`, then run `$C click "Loop"`, `$C click "Play"` and `$C video` over 10 seconds. `playing` stays `true`. Turn the loop off, run `$C wait-video ended`, and `$C click "Play"` starts from the beginning.
 - **Nudge.** Run `$C click "Start later"` and `$C loop`. The start is 0.1 seconds later.
 - **Off.** Run `$C click "Loop"`. `$C loop` prints `null`, and the video plays on past the old end. Click `Loop` again and `$C loop` prints the loop from before.
 
