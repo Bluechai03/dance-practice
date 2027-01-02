@@ -1,3 +1,4 @@
+import type { Count } from "./eight-counts";
 import type { Loop } from "./loop";
 
 // The only code that touches storage. Everything stays in the browser on this phone, in three places: what the dancer
@@ -5,7 +6,14 @@ import type { Loop } from "./loop";
 // again, and so that the settings outlive a video the phone has cleared.
 
 /** How the dancer left a dance. The loop is kept while it's off, so that turning it on brings it back. */
-export type Settings = { mirrored: boolean; speed: number; loop: Loop | null; looping: boolean };
+export type Settings = {
+  mirrored: boolean;
+  speed: number;
+  loop: Loop | null;
+  looping: boolean;
+  /** Absent on new dances and those saved before counts were kept. */
+  count?: Count | null;
+};
 
 export const NEW_DANCE_SETTINGS: Settings = { mirrored: false, speed: 1, loop: null, looping: false };
 
