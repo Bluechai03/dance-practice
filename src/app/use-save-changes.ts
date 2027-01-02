@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useRef } from "react";
+import type { Settings } from "@/lib/dance-store";
 
 // A drag changes the loop on every frame. Saving waits until it has been still this long, in milliseconds.
 const SETTLES = 300;
 
-// Saves a value a moment after it changes, and at once when the dancer leaves. The value it starts with is saved already.
-export function useSaveChanges<T>(value: T, save: (value: T) => Promise<void>) {
-  const saved = useRef<T | null>(value);
+// The settings the player starts with are saved already.
+export function useSaveChanges(value: Settings, save: (value: Settings) => Promise<void>) {
+  const saved = useRef<Settings | null>(value);
   const saveNow = useEffectEvent(() => {
     if (saved.current === value) return;
     saved.current = value;
@@ -17,6 +18,11 @@ export function useSaveChanges<T>(value: T, save: (value: T) => Promise<void>) {
   });
 
   useEffect(() => {
+    // A count edit is a single tap. Start saving before the dancer closes the app after Done.
+    if (value.count !== saved.current?.count) {
+      saveNow();
+      return;
+    }
     const timer = setTimeout(() => saveNow(), SETTLES);
     return () => clearTimeout(timer);
   }, [value]);

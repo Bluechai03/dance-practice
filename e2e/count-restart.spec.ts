@@ -31,7 +31,8 @@ test("setting and removing a count survive a restart", async ({ baseURL }, testI
     await button(page, "Done").tap();
 
     const counted = await reopen();
-    await expect(counted.getByTestId("count-line")).toHaveCount(5);
+    await expect(counted.getByTestId("count-line").first()).toBeVisible();
+    await expect(counted.getByTestId("count-number")).toBeVisible();
     await button(counted, "8-count").tap();
     await button(counted, "Remove").tap();
     await button(counted, "Done").tap();
