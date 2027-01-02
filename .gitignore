@@ -1,6 +1,9 @@
 # dependencies
 /node_modules
 
+# written by each build (scripts/offline)
+/public/sw.js
+
 # next.js
 /.next/
 /out/

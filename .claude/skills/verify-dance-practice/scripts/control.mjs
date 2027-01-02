@@ -73,7 +73,7 @@ const sourceHash = () => {
       hash.update(name).update(fs.readFileSync(full));
     }
   };
-  ["src", "public", "package.json", "pnpm-lock.yaml", "next.config.ts", "postcss.config.mjs"].forEach(add);
+  ["src", "public", "scripts", "package.json", "pnpm-lock.yaml", "next.config.ts", "postcss.config.mjs"].forEach(add);
   return hash.digest("hex");
 };
 
@@ -233,6 +233,8 @@ async function keepRunning(run) {
   const browser = await chromium.launch(fs.existsSync(shipped) ? { executablePath: shipped } : {});
   const context = await browser.newContext({
     ...devices["iPhone 14"],
+    // Off, so that going offline shows what the app does without a connection, and not a copy it kept.
+    serviceWorkers: "block",
     defaultBrowserType: undefined,
     baseURL: `http://127.0.0.1:${run.port}`,
   });
@@ -316,8 +318,10 @@ async function keepRunning(run) {
         }),
     );
     await page.evaluate((seen) => {
-      if (seen) localStorage.setItem("guide-seen", "yes");
-      else localStorage.removeItem("guide-seen");
+      for (const screen of ["guide-seen", "home-screen-seen"]) {
+        if (seen) localStorage.setItem(screen, "yes");
+        else localStorage.removeItem(screen);
+      }
     }, guideSeen);
     await page.reload({ waitUntil: "networkidle" });
   };

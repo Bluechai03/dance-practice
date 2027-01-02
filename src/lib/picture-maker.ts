@@ -115,3 +115,25 @@ export async function pictureOf(video: Blob, duration: number): Promise<string |
   URL.revokeObjectURL(url);
   return picture;
 }
+
+/** A video's length in seconds, or 0 when it doesn't say or is slow to. Null when it can't be opened. */
+export function lengthOf(file: Blob): Promise<number | null> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  return new Promise<number | null>((resolve) => {
+    const done = (length: number | null) => {
+      clearTimeout(timer);
+      video.onloadedmetadata = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve(length);
+    };
+    const timer = setTimeout(() => done(0), GIVE_UP_AFTER);
+    video.onloadedmetadata = () =>
+      done(!video.videoWidth ? null : Number.isFinite(video.duration) ? video.duration : 0);
+    video.onerror = () => done(null);
+    video.preload = "metadata";
+    video.src = url;
+  });
+}

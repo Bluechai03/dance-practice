@@ -1,6 +1,6 @@
 # Andagain
 
-Learn a dance from a video on your phone. Mirror it, slow it down and loop the part you're learning.
+Learn a dance from a video on your phone. Mirror it, slow it down and loop the part you're learning. Add it to your Home Screen and it opens without internet.
 
 [Try it here](https://dance-practice-ten.vercel.app). It's free.
 
@@ -30,14 +30,13 @@ My idea, built with [Claude Code](https://claude.com/claude-code).
 
 - [Save loops with names](https://github.com/Bluechai03/dance-practice/issues/9)
 - [Remember the 8-counts](https://github.com/Bluechai03/dance-practice/issues/51) after you close a dance
-- [Open the app offline](https://github.com/Bluechai03/dance-practice/issues/10)
 - [Film yourself](https://github.com/Bluechai03/dance-practice/issues/11) and [watch it next to the original](https://github.com/Bluechai03/dance-practice/issues/12)
 
 The full plan is in [the spec](https://github.com/Bluechai03/dance-practice/issues/1).
 
 ## How it's built
 
-The app uses Next.js, React, TypeScript and Tailwind CSS, and runs on Vercel. The browser stores the dances in IndexedDB. [Mediabunny](https://mediabunny.dev) makes the exported video on the phone.
+The app uses Next.js, React, TypeScript and Tailwind CSS, and runs on Vercel. The browser stores the dances in IndexedDB. Each build writes a small [service worker](scripts/offline), which keeps a copy of the app on the phone for when there's no connection. [Mediabunny](https://mediabunny.dev) makes the exported video on the phone.
 
 The rules for loops, counts and playback are in [`src/lib`](src/lib), with unit tests beside them. The screens are in [`src/app`](src/app).
 
