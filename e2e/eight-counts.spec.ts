@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isPlaying, pickVideo, placeInVideo, sample } from "./dancer";
+import { isPlaying, openDance, pickVideo, placeInVideo, sample, showDances } from "./dancer";
 
 // beat.webm has a drum on every beat, 120 a minute, from 0.6 seconds. It lasts 20 seconds. With a 1 at 2.6, the
 // other 1s are at 6.6, 10.6, 14.6 and 18.6. A loop can also go to the start and the end of the video.
@@ -79,6 +79,62 @@ const tapAlong = async (page: Page, moments: number[]) => {
   }
 };
 const eightFrom = (first: number, beat: number) => Array.from({ length: 8 }, (_, tap) => first + tap * beat);
+
+test("each dance keeps its own count without listening again on reopen", async ({ page }) => {
+  await open(page, "beat.webm");
+  await setByMusic(page);
+  await pickVideo(page, sample("vertical.webm"));
+  await showDances(page);
+  await expect(button(page, "Dance 2")).toBeVisible();
+  await page.reload();
+
+  // A new dance has no count field, just like a dance saved before counts were kept.
+  await openDance(page, "Dance 2");
+  await expect(button(page, "8-count")).toBeVisible();
+  await expect(number(page)).toHaveCount(0);
+  await showDances(page);
+  await page.evaluate(() => {
+    OfflineAudioContext.prototype.decodeAudioData = () => {
+      document.body.dataset.listened = "yes";
+      throw new Error("Sound unavailable");
+    };
+  });
+  await openDance(page, "Dance 1");
+  await expect(lines(page)).toHaveCount(5);
+  await goTo(page, 3.2);
+  await expect(number(page)).toHaveText("2");
+  await button(page, "Loop").click();
+  await expectLoop(page, 2.6, 6.6);
+  await expect(page.locator("body")).not.toHaveAttribute("data-listened", "yes");
+});
+
+test("setting a new 1, moving it and removing the count survive reopening", async ({ page }) => {
+  await open(page, "beat.webm");
+  await setByMusic(page);
+  await goTo(page, 3.1);
+  await button(page, "8-count").click();
+  await button(page, "This is 1").click();
+  await button(page, "Count later").click();
+  await button(page, "Count later").click();
+  await button(page, "Done").click();
+  await showDances(page);
+  await page.reload();
+  await openDance(page, "Dance 1");
+  await expect(lines(page)).toHaveCount(5);
+  await goTo(page, 3.5);
+  await button(page, "Loop").click();
+  await expectLoop(page, 3.2, 7.2);
+
+  await button(page, "8-count").click();
+  await button(page, "Remove").click();
+  await button(page, "Done").click();
+  await showDances(page);
+  await page.reload();
+  await openDance(page, "Dance 1");
+  await expectLoop(page, 3.2, 7.2);
+  await expect(lines(page)).toHaveCount(0);
+  await expect(number(page)).toHaveCount(0);
+});
 
 test("the count follows the music from where the dancer says 1 is", async ({ page }) => {
   await open(page, "beat.webm");
@@ -267,6 +323,11 @@ test("a video without sound is counted by tapping 1 to 8, and tapping on presses
   const { start, end } = await loopOf(page);
   expect(Math.abs(start - 0.4)).toBeLessThan(0.1);
   expect(Math.abs(end - 2.8)).toBeLessThan(0.15);
+
+  await showDances(page);
+  await openDance(page, "Dance 1");
+  await button(page, "8-count").click();
+  await expect(status(page)).toHaveText("Counted from your taps. It may drift in a long video.");
 });
 
 test("the taps put 1 where the dancer hears it, and the loop waits until they're done", async ({ page }) => {

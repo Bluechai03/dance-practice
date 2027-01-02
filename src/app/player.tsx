@@ -61,11 +61,11 @@ export function Player({
   // Kept while the loop is off, so turning it on brings it back. Null until the first one.
   const [chosenLoop, setChosenLoop] = useState<Loop | null>(settings.loop);
   const [looping, setLooping] = useState(settings.looping);
-  const [count, setCount] = useState<Count | null>(null);
+  const [count, setCount] = useState<Count | null>(settings.count ?? null);
   const [original, setOriginal] = useState(false);
   const chosen = useMemo(
-    () => ({ mirrored: chosenMirrored, speed: chosenSpeed, loop: chosenLoop, looping }),
-    [chosenMirrored, chosenSpeed, chosenLoop, looping],
+    () => ({ mirrored: chosenMirrored, speed: chosenSpeed, loop: chosenLoop, looping, count }),
+    [chosenMirrored, chosenSpeed, chosenLoop, looping, count],
   );
   useSaveChanges(chosen, onSettingsChange);
   const changed = chosenMirrored || chosenSpeed !== 1 || looping;
