@@ -11,6 +11,10 @@ type Faults = {
   stopsEarly?: number;
   /** The browser refuses to play. */
   refuses?: boolean;
+  /** A jump takes this many seconds. Until then the video gives the old place. */
+  slowJumps?: number;
+  /** The video says a jump is done, but goes on giving the old place for this many seconds. */
+  oldPlaceAfterJumps?: number;
 };
 
 // A dancer with a phone: a video that keeps its own time, and a screen that looks at it before every frame.
@@ -28,6 +32,8 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
   let hidden = false;
   let opening = false;
   let timesOpened = 0;
+  let repeats = 0;
+  let jumping: { to: number; lands: number } | null = null;
   const events: (() => void)[] = [];
   const stopsAt = duration - (faults.stopsEarly ?? 0);
   const send = (name: "play" | "seeking" | "ended", handler: () => void) => {
@@ -36,7 +42,9 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
 
   const video: PlayableVideo = {
     duration,
-    seeking: false,
+    get seeking() {
+      return jumping !== null && faults.slowJumps !== undefined;
+    },
     playbackRate: 1,
     defaultPlaybackRate: 1,
     get paused() {
@@ -46,7 +54,10 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
       return time;
     },
     set currentTime(to) {
-      time = Math.min(to, stopsAt);
+      const delay = faults.slowJumps ?? faults.oldPlaceAfterJumps;
+      // Asking for the same jump again doesn't make it take longer.
+      if (delay) jumping = jumping?.to === to ? jumping : { to: Math.min(to, stopsAt), lands: now + delay * 1000 };
+      else time = Math.min(to, stopsAt);
       send("seeking", () => playback.moved());
     },
     play: async () => {
@@ -65,7 +76,7 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
     },
   };
 
-  const playback = createPlayback(video);
+  const playback = createPlayback(video, () => (repeats += 1));
   playback.setSpeed(speed);
   playback.setLoop(loop);
   playback.opened();
@@ -76,6 +87,11 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
       if (opening) {
         opening = false;
         playback.opened();
+      } else if (jumping) {
+        if (now >= jumping.lands) {
+          time = jumping.to;
+          jumping = null;
+        }
       } else if (!paused && !frozen && time < stopsAt) {
         time = Math.min(time + (FRAME / 1000) * video.playbackRate, stopsAt);
         if (time === duration) {
@@ -98,6 +114,11 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
     /** What the button offers. */
     button: () => (playback.isPlaying() ? "Pause" : "Play"),
     place: () => time,
+    repeats: () => repeats,
+    loopOn: (value: Loop | null) => {
+      playback.setLoop(value);
+      wait(0.05);
+    },
     speed: () => video.playbackRate,
     timesOpened: () => timesOpened,
     goTo: (seconds: number) => {
@@ -115,6 +136,12 @@ const openOnPhone = ({ duration = 60, loop = null as Loop | null, speed = 1, ...
     /** The browser goes away and stops the video, without telling the page. It's looked at before it moves on. */
     sleep: (seconds: number) => {
       now += seconds * 1000;
+      playback.look(now);
+    },
+    /** The video plays on while nobody is looking, and nothing says so. */
+    playOnUnseen: (seconds: number) => {
+      now += seconds * 1000;
+      time = Math.min(time + seconds * video.playbackRate, stopsAt);
       playback.look(now);
     },
     /** The video says it plays but stands still, until it's opened again. */
@@ -334,4 +361,151 @@ test("playing from after a loop jumps to its start", () => {
   phone.goTo(20);
   phone.tap();
   expect(phone.place()).toBeCloseTo(2, 0);
+});
+
+const slowPhones: [string, Faults][] = [
+  ["a quick phone", {}],
+  ["a phone that jumps slowly", { slowJumps: 0.6 }],
+  ["a phone that gives the old place after a jump", { oldPlaceAfterJumps: 0.6 }],
+  ["a phone that says nothing about jumping or playing", { lostEvents: ["seeking", "play"] }],
+];
+
+for (const [phoneIs, faults] of slowPhones) {
+  test(`each repeat of a loop is reported once on ${phoneIs}`, () => {
+    const phone = openOnPhone({ loop: { start: 2, end: 5 }, ...faults });
+    phone.tap();
+    phone.wait(2.5);
+    expect(phone.repeats()).toBe(0);
+    phone.wait(1.5);
+    expect(phone.repeats()).toBe(1);
+    // Two more times through, with time for the slow jumps.
+    phone.wait(7);
+    expect(phone.repeats()).toBe(3);
+  });
+}
+
+const waysToEnd: [string, Faults][] = [
+  ["ends", {}],
+  ["ends without saying so", { lostEvents: ["ended"] }],
+  ["stops early without saying so", { stopsEarly: 0.3 }],
+];
+
+for (const [how, faults] of waysToEnd) {
+  test(`the whole dance is reported once when the video ${how}`, () => {
+    const phone = openOnPhone({ duration: 4, ...faults });
+    phone.tap();
+    phone.wait(3);
+    expect(phone.repeats()).toBe(0);
+    phone.wait(5);
+    expect(phone.repeats()).toBe(1);
+
+    phone.tap();
+    phone.wait(6);
+    expect(phone.repeats()).toBe(2);
+  });
+
+  test(`each repeat of a loop at the end of a video that ${how} is reported once`, () => {
+    const phone = openOnPhone({ duration: 4, loop: { start: 2, end: 4 }, ...faults });
+    phone.goTo(2);
+    phone.tap();
+    phone.wait(1);
+    expect(phone.repeats()).toBe(0);
+    // A video that stops early takes a moment to be noticed.
+    phone.wait(6);
+    expect(phone.repeats()).toBe(3);
+  });
+}
+
+for (const [phoneIs, faults] of slowPhones) {
+  test(`moving the place by hand isn't a repeat on ${phoneIs}`, () => {
+    const phone = openOnPhone({ loop: { start: 2, end: 5 }, ...faults });
+    phone.goTo(2);
+    phone.wait(1);
+    phone.tap();
+    phone.wait(1);
+    phone.goTo(20);
+    phone.wait(1);
+    expect(phone.repeats()).toBe(0);
+  });
+}
+
+test("moving the place past the end from just before it isn't a repeat", () => {
+  const phone = openOnPhone({ loop: { start: 2, end: 5 }, slowJumps: 0.1 });
+  phone.goTo(4);
+  phone.wait(1);
+  phone.tap();
+  phone.wait(0.5);
+  phone.goTo(20);
+  phone.wait(1);
+  expect(phone.repeats()).toBe(0);
+});
+
+test("dragging to the end of a paused video isn't a repeat", () => {
+  const phone = openOnPhone({ duration: 4 });
+  phone.tap();
+  phone.wait(3.5);
+  phone.tap();
+  phone.goTo(4);
+  phone.wait(1);
+  expect(phone.repeats()).toBe(0);
+});
+
+test("turning a loop on after its end isn't a repeat", () => {
+  const phone = openOnPhone();
+  phone.tap();
+  phone.wait(8);
+  phone.loopOn({ start: 2, end: 5 });
+  phone.wait(1);
+  expect(phone.repeats()).toBe(0);
+});
+
+test("pausing isn't a repeat, and playing on counts the repeat once", () => {
+  const phone = openOnPhone({ loop: { start: 2, end: 5 } });
+  phone.goTo(2);
+  phone.tap();
+  phone.wait(2.5);
+  phone.tap();
+  phone.wait(10);
+  expect(phone.repeats()).toBe(0);
+  phone.tap();
+  phone.wait(1);
+  expect(phone.repeats()).toBe(1);
+});
+
+test("leaving the browser and coming back isn't a repeat", () => {
+  const phone = openOnPhone({ loop: { start: 2, end: 5 } });
+  phone.goTo(2);
+  phone.tap();
+  phone.wait(2.5);
+  phone.leave();
+  phone.wait(30);
+  phone.comeBack();
+  phone.wait(1);
+  expect(phone.repeats()).toBe(0);
+  phone.tap();
+  phone.wait(1);
+  expect(phone.repeats()).toBe(1);
+});
+
+test("a video that moved on while nobody was looking isn't a repeat", () => {
+  const phone = openOnPhone({ loop: { start: 2, end: 5 } });
+  phone.goTo(2);
+  phone.tap();
+  phone.wait(2.5);
+  phone.playOnUnseen(1);
+  phone.wait(0.5);
+  expect(phone.repeats()).toBe(0);
+});
+
+test("opening a frozen video again isn't a repeat", () => {
+  const phone = openOnPhone({ loop: { start: 2, end: 10 } });
+  phone.goTo(2);
+  phone.tap();
+  phone.wait(4);
+  phone.freeze();
+  phone.wait(3);
+  expect(phone.timesOpened()).toBe(1);
+  expect(phone.repeats()).toBe(0);
+  phone.wait(5);
+  expect(phone.repeats()).toBe(1);
 });

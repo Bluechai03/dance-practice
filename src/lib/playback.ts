@@ -24,7 +24,8 @@ const FROZEN = 1500;
 // Frames further apart than this mean nobody was looking, so it isn't known whether the video stood still.
 const NOT_LOOKING = 200;
 
-export function createPlayback(video: PlayableVideo) {
+/** `onRepeat` is called each time the loop, or without one the whole dance, has played through. */
+export function createPlayback(video: PlayableVideo, onRepeat?: () => void) {
   let loop: Loop | null = null;
   let away = false;
   // Some videos stop a little before the length they give, and the browser then doesn't count them as ended:
@@ -39,6 +40,9 @@ export function createPlayback(video: PlayableVideo) {
   let reopening: { at: number; play: boolean } | null = null;
   // One try for each tap on Play, so a video that can't be helped isn't opened over and over.
   let reopened = false;
+  // The last place the video was seen playing, before the end. Null after anything but playing moved it or
+  // stopped it for good, so that reaching the end is reported once, and only when it was played to.
+  let playedTo: number | null = null;
 
   // A refused or interrupted start leaves the video paused, and the button then says Play. A file that can't be
   // played is reported by the video's error event.
@@ -47,7 +51,15 @@ export function createPlayback(video: PlayableVideo) {
     video.play().catch(() => {});
   };
 
+  const reachedEnd = () => {
+    const end = loop?.end ?? video.duration;
+    // The loop may have been changed to end well before, or after, the place the video had got to.
+    if (playedTo !== null && playedTo <= end && playedTo > end - NEAR_THE_END) onRepeat?.();
+    playedTo = null;
+  };
+
   const jump = (to: number, now: number) => {
+    playedTo = null;
     video.currentTime = to;
     jumpedAt = now;
   };
@@ -58,6 +70,7 @@ export function createPlayback(video: PlayableVideo) {
 
   // Goes back to the loop's start, or stops, once the video has reached its end.
   const finish = (now: number) => {
+    reachedEnd();
     stoppedAtEnd = true;
     // Dragging a loop's end to the end of a paused video also counts as ending, and that shouldn't start it.
     if (loop && !movedWhilePaused) {
@@ -106,7 +119,13 @@ export function createPlayback(video: PlayableVideo) {
       lookedAt = now;
       if (video.seeking) settledAt = now;
       if (missed || video.paused || video.currentTime !== place.time) place = { time: video.currentTime, since: now };
-      if (video.paused) return;
+      // A jump by hand, or time when nobody was looking: what comes next may not have been played to.
+      if (missed || video.seeking) playedTo = null;
+      if (video.paused) {
+        // Some phones don't say the video ended.
+        if (video.currentTime >= video.duration) reachedEnd();
+        return;
+      }
 
       const still = now - place.since;
       const nearTheEnd = video.currentTime > video.duration - NEAR_THE_END;
@@ -118,7 +137,12 @@ export function createPlayback(video: PlayableVideo) {
         video.load();
       } else if (!video.seeking && now - jumpedAt > JUMP_SETTLES) {
         const to = loopJump();
-        if (to !== null) jump(to, now);
+        if (to !== null) {
+          reachedEnd();
+          jump(to, now);
+        } else {
+          playedTo = video.currentTime;
+        }
       }
     },
 
@@ -126,6 +150,7 @@ export function createPlayback(video: PlayableVideo) {
     setAway: (value: boolean) => {
       away = value;
       if (!away) return;
+      playedTo = null;
       if (reopening) reopening.play = false;
       // Otherwise it can play on out of sight, past the end of a loop, or come back half stopped.
       video.pause();
@@ -147,6 +172,7 @@ export function createPlayback(video: PlayableVideo) {
     },
 
     moved: () => {
+      playedTo = null;
       stoppedAtEnd = false;
       if (video.paused) movedWhilePaused = true;
     },
