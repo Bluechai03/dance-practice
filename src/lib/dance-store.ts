@@ -136,6 +136,12 @@ const toStore = async (video: Blob): Promise<StoredVideo> => {
 /** Whether a dance was saved. The reason is the browser's own name for what went wrong. */
 export type Saved = { result: "saved" | "no-room" } | { result: "failed"; reason: string };
 
+const notSaved = (error: unknown): Saved => {
+  console.warn("The dance can't be saved", error);
+  if (error instanceof DOMException && error.name === "QuotaExceededError") return { result: "no-room" };
+  return { result: "failed", reason: error instanceof Error ? error.name : "unknown" };
+};
+
 /** Saves a new dance with a copy of its video, and names it. Saves nothing at all when that can't be done. */
 export async function addDance(id: string, video: Blob, duration: number): Promise<Saved> {
   try {
@@ -147,19 +153,40 @@ export async function addDance(id: string, video: Blob, duration: number): Promi
     });
     return { result: "saved" };
   } catch (error) {
-    console.warn("The dance can't be saved", error);
-    if (error instanceof DOMException && error.name === "QuotaExceededError") return { result: "no-room" };
-    return { result: "failed", reason: error instanceof Error ? error.name : "unknown" };
+    return notSaved(error);
   }
 }
 
-/** A dance as it was left. Null when its video is gone. */
+/** Saves the video again for a dance that lost it. Its name, picture and settings stay. */
+export async function restoreVideo(id: string, video: Blob, duration: number): Promise<Saved> {
+  try {
+    const stored = await toStore(video);
+    await inStorage([DANCES, VIDEOS], "readwrite", PATIENCE.video, async (place) => {
+      const dance: Dance | undefined = await answer(place(DANCES).get(id));
+      // It was deleted in the meantime.
+      if (!dance) return;
+      await Promise.all([
+        answer(place(DANCES).put({ ...dance, duration, usedAt: Date.now() })),
+        answer(place(VIDEOS).put(stored, id)),
+      ]);
+    });
+    return { result: "saved" };
+  } catch (error) {
+    return notSaved(error);
+  }
+}
+
+/** Drops every saved video and keeps the rest, as a phone might. Only for trying out getting a dance back. */
+export const forgetVideos = () =>
+  inStorage([VIDEOS], "readwrite", PATIENCE.changing, async (place) => void (await answer(place(VIDEOS).clear())));
+
+/** A dance as it was left. The video is null when the phone no longer has it, and it's all null when the dance is gone. */
 export const openDance = (id: string) =>
   inStorage([DANCES, VIDEOS], "readonly", PATIENCE.changing, async (place) => {
     const dance: Dance | undefined = await answer(place(DANCES).get(id));
     const stored: StoredVideo | undefined = await answer(place(VIDEOS).get(id));
-    if (!dance || !stored) return null;
-    const video = stored instanceof Blob ? stored : new Blob([stored.bytes], { type: stored.type });
+    if (!dance) return null;
+    const video = !stored ? null : stored instanceof Blob ? stored : new Blob([stored.bytes], { type: stored.type });
     return { video, duration: dance.duration, settings: dance.settings };
   });
 

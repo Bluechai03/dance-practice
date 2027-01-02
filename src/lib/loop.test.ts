@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isValidLoop, jumpBackTo, moveHandle, moveLoop, newLoop, nudgeHandle } from "./loop";
+import { isValidLoop, jumpBackTo, moveHandle, moveLoop, newLoop, nudgeHandle, fitLoop } from "./loop";
 
 // A 20 second video with a loop from 5 to 9 seconds, unless a test says otherwise.
 const DURATION = 20;
@@ -139,5 +139,19 @@ describe("jumping back while playing", () => {
 
   test("goes to the loop's start from anywhere after it", () => {
     expect(jumpBackTo(loop, 15, DURATION)).toBe(5);
+  });
+});
+
+describe("a loop made for a longer video", () => {
+  test("stays as it is when it fits", () => {
+    expect(fitLoop({ start: 2, end: 6 }, 10)).toEqual({ start: 2, end: 6 });
+  });
+
+  test("moves back to end with the video", () => {
+    expect(fitLoop({ start: 8, end: 12 }, 10)).toEqual({ start: 6, end: 10 });
+  });
+
+  test("covers the whole video when it is longer than that", () => {
+    expect(fitLoop({ start: 3, end: 30 }, 10)).toEqual({ start: 0, end: 10 });
   });
 });

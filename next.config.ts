@@ -11,6 +11,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Everywhere but the live app, opening /?forget-videos drops the saved videos and keeps the rest. It's how to try
+  // getting a dance back on a phone, which has no other way to lose just a video.
+  env: { CAN_FORGET_VIDEOS: process.env.VERCEL_ENV === "production" ? "" : "yes" },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

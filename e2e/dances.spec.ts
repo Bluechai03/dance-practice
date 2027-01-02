@@ -130,7 +130,10 @@ test("deleting a dance asks first, and frees the space its video used", async ({
   // The usual test browser keeps videos in memory, and doesn't count them as space used.
   const browser = await playwright.chromium.launchPersistentContext(testInfo.outputPath("browser"), { baseURL });
   const page = await browser.newPage();
-  await page.addInitScript(() => localStorage.setItem("guide-seen", "yes"));
+  await page.addInitScript(() => {
+    localStorage.setItem("guide-seen", "yes");
+    localStorage.setItem("home-screen-seen", "yes");
+  });
   const used = () => page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
   await page.goto("/");
   // Random bytes after the end of the video are ignored when it plays, and make it big enough to see it go.
@@ -205,7 +208,7 @@ test("the list says in plain words that videos stay on the phone", async ({ page
   await pickVideo(page, sample("vertical.webm"));
   await showDances(page);
 
-  await expect(page.getByText("Your videos stay on this phone. They’re never uploaded.")).toBeVisible();
+  await expect(page.getByText("Your videos stay on this phone, never uploaded. Keep the originals too.")).toBeVisible();
 });
 
 test("the list fits the smallest phone, a phone on its side and a laptop", async ({ page }) => {

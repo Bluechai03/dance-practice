@@ -8,6 +8,8 @@ const tiktokSans = TikTok_Sans({ subsets: ["latin"], axes: ["opsz", "wdth"], var
 export const metadata: Metadata = {
   title: "Andagain",
   description: "Learn a dance from a video you've saved.",
+  // On an iPhone Home Screen, the app's own background runs up behind the clock.
+  appleWebApp: { capable: true, title: "Andagain", statusBarStyle: "black-translucent" },
   // Not ready to be found yet.
   robots: { index: false },
 };

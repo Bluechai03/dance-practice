@@ -45,6 +45,12 @@ export function moveLoop(loop: Loop, to: number, duration: number): Loop {
   return { start, end: start + length };
 }
 
+/** A loop made for another video, moved and if need be shortened so that it lies inside this one. */
+export function fitLoop(loop: Loop, duration: number): Loop {
+  const length = Math.min(loop.end - loop.start, duration);
+  return moveLoop({ start: 0, end: length }, loop.start, duration);
+}
+
 /** Whether a loop follows the rules. For loops that come from somewhere else, such as a saved one. */
 export function isValidLoop(loop: Loop, duration: number): boolean {
   const length = loop.end - loop.start;

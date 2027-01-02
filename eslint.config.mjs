@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Playwright output:
     "test-results/**",
     "playwright-report/**",
+    // Written by each build.
+    "public/sw.js",
   ]),
 ]);
 

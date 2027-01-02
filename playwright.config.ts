@@ -14,8 +14,18 @@ export default defineConfig({
     // A dancer who has been here before. Only e2e/guide.spec.ts tests the very first visit.
     storageState: {
       cookies: [],
-      origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "guide-seen", value: "yes" }] }],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [
+            { name: "guide-seen", value: "yes" },
+            { name: "home-screen-seen", value: "yes" },
+          ],
+        },
+      ],
     },
+    // Off, so that requests reach the server and tests can make them fail. e2e/offline.spec.ts turns it on.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

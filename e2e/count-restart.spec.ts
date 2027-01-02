@@ -22,7 +22,10 @@ test("setting and removing a count survive a restart", async ({ baseURL }, testI
 
   try {
     const page = browser.pages()[0];
-    await page.addInitScript(() => localStorage.setItem("guide-seen", "yes"));
+    await page.addInitScript(() => {
+    localStorage.setItem("guide-seen", "yes");
+    localStorage.setItem("home-screen-seen", "yes");
+  });
     await page.goto("/");
     await pickVideo(page, sample("beat.webm"));
     await button(page, "8-count").tap();

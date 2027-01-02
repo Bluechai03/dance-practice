@@ -92,7 +92,11 @@ test.describe("on the very first visit", () => {
   test("someone with saved dances from before the guide goes straight to them", async ({ page }) => {
     await page.goto("/");
     await button(page, "Skip the guide").click();
-    await pickVideo(page, sample("vertical.webm"));
+    // The first video in a phone's browser goes past the Home Screen suggestion.
+    await button(page, "Choose a video").click();
+    const chooser = page.waitForEvent("filechooser");
+    await button(page, "Not now, choose a video").click();
+    await (await chooser).setFiles(sample("vertical.webm"));
     await showDances(page);
     await expect(page.getByRole("listitem")).toHaveText(["Dance 1"]);
     await page.evaluate(() => localStorage.clear());

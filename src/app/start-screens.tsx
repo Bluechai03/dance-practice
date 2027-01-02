@@ -110,7 +110,7 @@ export function DancesScreen({ dances, onOpen, onChanged, message, opening, onGu
         <h1 className="shout text-[min(16vw,9dvh)] beside:text-[min(16dvh,7vw)]">Your dances</h1>
         <div className="flex items-center justify-between gap-4 pt-3 pb-4 short:pt-2 short:pb-2">
           <p className="text-balance text-quiet">
-            Your videos stay on this phone. <span className="inline-block">They’re never uploaded.</span>
+            Your videos stay on this phone, never uploaded. <span className="inline-block">Keep the originals too.</span>
           </p>
           <GuideButton opening={opening} onGuide={onGuide} />
         </div>
